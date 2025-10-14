@@ -5,7 +5,9 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"fmt"
+	"image/color"
 	"os"
+	"regexp"
 	"strings"
 	"time"
 
@@ -57,11 +59,35 @@ func (a *App) QRCodeGenerate(name string, authorQQ string, companyQQ string) str
 
 	// 分割QQ号列表（每行一个QQ号）
 	qqLines := strings.Split(companyQQ, "\n")
-
+	//检测空数据
+	if name == "" {
+		return "模板名称不能为空"
+	}
+	// 检测打标老师QQ列表不能为空
+	if authorQQ == "" {
+		return "打标老师QQ不能为空"
+	}
+	// 检测打标老师QQ是否为纯数字
+	match, _ := regexp.MatchString(`^\d+$`, authorQQ)
+	if !match {
+		return "打标老师QQ必须为纯数字"
+	}
+	// 检测商用老师QQ列表不能为空
+	if companyQQ == "" {
+		return "商用老师QQ列表不能为空"
+	}
 	// 为每个QQ号创建一个文本元素
 	for _, qq := range qqLines {
 		// 去除首尾空白字符
 		qq = strings.TrimSpace(qq)
+		// 校验是否为纯数字
+		// 预编译正则表达式，提高性能
+		var qqRegex = regexp.MustCompile(`^\d+$`)
+		match := qqRegex.MatchString(qq)
+		if !match {
+			return fmt.Sprintf("接龙列表中的“ %s ”不是纯数字，请修正后打标。",
+				qq)
+		}
 		// 跳过空行
 		if qq == "" {
 			continue
@@ -73,17 +99,6 @@ func (a *App) QRCodeGenerate(name string, authorQQ string, companyQQ string) str
 		// 格式化文本，包含name、authorQQ和当前QQ号，并按照需求添加下划线和防伪码
 		text := fmt.Sprintf("模板名称: %s_%s_%s|打标老师QQ: %s|商用老师QQ: %s|防伪码: %s",
 			name, qq, securityCode, authorQQ, qq, securityCode)
-		resultSlice = append(resultSlice, text)
-	}
-
-	// 如果companyQQ为空或没有有效的QQ号，创建一个只包含name和authorQQ的元素
-	if len(resultSlice) == 0 {
-		// 生成随机HEX字符串作为防伪码
-		randBytes := make([]byte, 8) // 8字节 = 16位HEX
-		rand.Read(randBytes)
-		securityCode := hex.EncodeToString(randBytes)
-		// 格式化文本，包含name和authorQQ，并按照需求添加下划线和防伪码
-		text := fmt.Sprintf("模板名称: %s_%s_%s|打标老师QQ: %s|防伪码: %s", name, authorQQ, securityCode, authorQQ, securityCode)
 		resultSlice = append(resultSlice, text)
 	}
 
@@ -105,7 +120,7 @@ func (a *App) QRCodeGenerate(name string, authorQQ string, companyQQ string) str
 	timestamp := time.Now().Format("20060102_150405")
 	folderPath := "打标结果\\qrcode_" + timestamp
 	if err := os.MkdirAll(folderPath, 0755); err != nil {
-		fmt.Printf("创建文件夹失败: %v\n", err)
+		return fmt.Sprintf("创建文件夹失败: %v\n", err)
 	} else {
 		fmt.Printf("已创建文件夹: %s\n", folderPath)
 
@@ -160,8 +175,15 @@ func (a *App) QRCodeGenerate(name string, authorQQ string, companyQQ string) str
 			fullPath := fmt.Sprintf("%s/%s", folderPath, fileName)
 
 			// 生成二维码
-			if err := qrcode.WriteFile(text, qrcode.Medium, 256, fullPath); err != nil {
-				fmt.Printf("生成二维码失败 (打标序号 %d): %v\n", i+1, err)
+			qr, err := qrcode.New(text, qrcode.Medium)
+			if err != nil {
+				return fmt.Sprintf("生成二维码失败 (打标序号 %d): %v\n", i+1, err)
+			}
+			// 设置二维码颜色为橙色
+			qr.ForegroundColor = color.RGBA{R: 255, G: 165, B: 0, A: 255} // 橙色
+			// 保存二维码到文件
+			if err := qr.WriteFile(256, fullPath); err != nil {
+				return fmt.Sprintf("保存二维码失败 (打标序号 %d): %v\n", i+1, err)
 			} else {
 				fmt.Printf("已生成二维码: %s\n", fullPath)
 			}
@@ -169,13 +191,21 @@ func (a *App) QRCodeGenerate(name string, authorQQ string, companyQQ string) str
 	}
 
 	// 将结果保存为txt文本文件
-	txtFileName := fmt.Sprintf("打标结果_qrcode_%s_result.txt", timestamp)
+	txtFileName := fmt.Sprintf("打标结果_qrcode_%s.txt", timestamp)
 	txtFilePath := fmt.Sprintf("%s/%s", folderPath, txtFileName)
 	if err := os.WriteFile(txtFilePath, []byte(result), 0644); err != nil {
-		fmt.Printf("保存结果文本文件失败: %v\n", err)
+		return fmt.Sprintf("保存结果文本文件失败: %v\n", err)
 	} else {
 		fmt.Printf("已保存结果文本文件: %s\n", txtFilePath)
 	}
+	// 将结果保存为txt文本文件
+	companyQQtxtFileName := fmt.Sprintf("接龙QQ列表_%s.txt", timestamp)
+	companyQQtxtFilePath := fmt.Sprintf("%s/%s", folderPath, companyQQtxtFileName)
+	if err := os.WriteFile(companyQQtxtFilePath, []byte(companyQQ), 0644); err != nil {
+		return fmt.Sprintf("保存接龙QQ列表文件失败: %v\n", err)
+	} else {
+		fmt.Printf("已保存接龙QQ列表文件: %s\n", companyQQtxtFilePath)
+	}
 
-	return result
+	return "打标完成"
 }

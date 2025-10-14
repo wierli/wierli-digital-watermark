@@ -46,13 +46,16 @@ function openBilibiliLink() {
       type="textarea"
       placeholder="粘贴商用老师的接龙QQ列表，每行一个QQ号"
       />
-      <n-button type="info" @click="qrcodegenerate">
+      <n-button type="info" @click="qrcodegenerate" style="margin-top: 10px;">
         开始打标
       </n-button>
       
       <a href="#" @click.prevent="openBilibiliLink" style="text-align: center; display: block; margin-top: 10px; color: #00a1d6; text-decoration: none; cursor: pointer;">
-        唯灵wierli
+        开发者：唯灵wierli
       </a>
+      <span style="text-align: center; display: block; margin-top: 10px;">
+        beta v1.0.0
+      </span>
     </n-space>
   </main>
 </template>
