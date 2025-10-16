@@ -6,12 +6,15 @@ import (
 	"encoding/hex"
 	"fmt"
 	"image/color"
+	"image/png"
 	"os"
 	"regexp"
 	"strings"
 	"time"
 
+	"github.com/oov/psd"
 	"github.com/skip2/go-qrcode"
+	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 // App struct
@@ -28,6 +31,23 @@ func NewApp() *App {
 func (a *App) startup(ctx context.Context) {
 	// Perform your setup here
 	a.ctx = ctx
+
+	// 监听文件拖放事件（Wails 2.x API）
+	runtime.OnFileDrop(ctx, func(x, y int, paths []string) {
+		fmt.Println("后端检测到文件拖放:", paths)
+		if len(paths) > 0 {
+			filePath := paths[0]
+			// 检查是否为PSD文件
+			if strings.HasSuffix(strings.ToLower(filePath), ".psd") {
+				fmt.Println("接收到PSD文件:", filePath)
+				// 通过事件将文件路径发送到前端
+				//runtime.EventsEmit(ctx, "wails:file-drop", x, y, paths)
+			} else {
+				fmt.Println("不是PSD文件:", filePath)
+			}
+		}
+	})
+
 }
 
 // domReady is called after front-end resources have been loaded
@@ -47,9 +67,104 @@ func (a *App) shutdown(ctx context.Context) {
 	// Perform your teardown here
 }
 
-// Greet returns a greeting for the given name
-func (a *App) Greet(name string) string {
-	return fmt.Sprintf("Hello %s, It's show time!", name)
+// processLayer 处理PSD文件中的单个图层
+// filename: 输出文件名(不含扩展名)
+// layerName: 图层名称(带路径)
+// l: 图层对象
+// 返回处理过程中发生的错误
+func processLayer(filename string, layerName string, l *psd.Layer) error {
+	// 递归处理子图层
+	if len(l.Layer) > 0 {
+		for i, ll := range l.Layer {
+			if err := processLayer(
+				fmt.Sprintf("%s_%03d", filename, i),
+				fmt.Sprintf("%s/%s", layerName, ll.Name), &ll); err != nil {
+				return err
+			}
+		}
+		return nil // 有子图层时不处理当前图层
+	}
+
+	// 跳过没有图像数据的图层
+	if !l.HasImage() {
+		return nil
+	}
+
+	// 创建输出文件夹（使用当天日期作为文件夹名称，避免每次都创建新文件夹）
+	timestamp := time.Now().Format("20060102")
+	folderPath := fmt.Sprintf("解包图片\\解包图片_%s", timestamp)
+	if err := os.MkdirAll(folderPath, 0755); err != nil {
+		return fmt.Errorf("创建文件夹失败: %w", err)
+	}
+
+	// 构建完整的输出文件路径
+	filePath := fmt.Sprintf("%s/%s.png", folderPath, filename)
+	fmt.Printf("%s -> %s\n", layerName, filePath)
+
+	// 创建输出文件
+	out, err := os.Create(filePath)
+	if err != nil {
+		return fmt.Errorf("创建文件失败: %w", err)
+	}
+	defer out.Close()
+
+	// 编码并保存PNG图像
+	if err := png.Encode(out, l.Picker); err != nil {
+		return fmt.Errorf("保存图像失败: %w", err)
+	}
+
+	return nil
+}
+
+// OpenFileDialog 打开文件选择对话框，返回选择的PSD文件路径
+func (a *App) OpenFileDialog() string {
+	options := runtime.OpenDialogOptions{
+		Title:            "选择PSD文件",
+		Filters:          []runtime.FileFilter{{Pattern: "*.psd", DisplayName: "PSD文件"}},
+		DefaultDirectory: "",
+	}
+
+	file, err := runtime.OpenFileDialog(a.ctx, options)
+	if err != nil {
+		fmt.Printf("打开文件对话框失败: %v\n", err)
+		return ""
+	}
+
+	fmt.Printf("通过对话框选择的文件路径: '%s'\n", file)
+	return file
+}
+
+// Extractlayer 提取PSD文件中的图层
+// psdFilePath: PSD文件路径，如果为空则使用默认的input.psd
+func (a *App) Extractlayer(psdFilePath string) string {
+	// 添加调试日志
+	fmt.Printf("接收到的PSD文件路径参数: '%s'\n", psdFilePath)
+
+	// 如果未提供文件路径或路径为空，则使用默认路径
+	inputPSD := psdFilePath
+	if inputPSD == "" {
+		inputPSD = "input.psd"
+	}
+	fmt.Printf("实际使用的PSD文件路径: '%s'\n", inputPSD)
+	//outputPSD := "output.psd"
+	//layerImages := []string{"wierli-ditigal-watermark/打标结果/qrcode_20251014_180032/X牌模板_123456_961ba3b88e1c7b94.png"}
+	file, err := os.Open(inputPSD)
+	if err != nil {
+		panic(err)
+	}
+	defer file.Close()
+
+	img, _, err := psd.Decode(file, &psd.DecodeOptions{SkipMergedImage: false})
+	if err != nil {
+		panic(err)
+	}
+	for i, layer := range img.Layer {
+		if err = processLayer(fmt.Sprintf("%03d", i), layer.Name, &layer); err != nil {
+			panic(err)
+		}
+	}
+	fmt.Println("解包全部图层文件")
+	return "ok"
 }
 
 // QRCodeGenerate 创建包含name、authorQQ与companyQQ每个子元素的文本数组
