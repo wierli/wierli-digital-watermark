@@ -1,20 +1,14 @@
 <script setup>
 import { reactive, onMounted, onUnmounted, ref } from 'vue'
-import {Extractlayer, QRCodeGenerate, OpenFileDialog} from '../../wailsjs/go/main/App'
+import {Extractlayer, OpenFileDialog} from '../../wailsjs/go/main/App'
 import { useMessage } from 'naive-ui'
-import { BrowserOpenURL, OnFileDrop, OnFileDropOff } from '../../wailsjs/runtime/runtime'
-//import { ArchiveOutline as ArchiveIcon } from '@vicons/ionicons5'
-
+import { OnFileDrop, OnFileDropOff } from '../../wailsjs/runtime/runtime'
 
 const message = useMessage()
 
 const data = reactive({
-  name: "",
-  authorQQ: "",
-  companyQQ: "",
   psdFilePath: ""
 })
-
 // 创建ref用于获取拖放区域元素
 const refDrop = ref(null)
 
@@ -101,38 +95,10 @@ function handleFileSelect(event) {
   }
 }
 
-
-function qrcodegenerate() {
-  QRCodeGenerate(data.name,data.authorQQ,data.companyQQ).then(result => {
-    // 尝试使用完整的配置对象
-    message.info(result)
-  })
-}
-
-function openBilibiliLink() {
-  BrowserOpenURL('https://space.bilibili.com/1823778')
-}
-
-
 </script>
-
 <template>
   <main>
-    <div class="result">在下方输入打标信息 👇</div>
-  
-    <n-space vertical>
-      <n-input placeholder="模板名称" v-model:value="data.name"/>
-      <n-input placeholder="打标老师QQ" v-model:value="data.authorQQ"/>
-      <n-input
-      v-model:value="data.companyQQ"
-      type="textarea"
-      placeholder="粘贴商用老师的接龙QQ列表，每行一个QQ号"
-      />
-     
-      <n-button type="info" @click="qrcodegenerate" style="margin-top: 10px;">
-        开始打标
-      </n-button>
-       <div class="result">在下方拖拽PSD文件或点击选择文件 👇</div>
+     <div class="result">👇 按下方提示操作 👇</div>
        <div 
           ref="refDrop"
           class="drag-area CSSDropProperty"
@@ -148,7 +114,7 @@ function openBilibiliLink() {
           "
         >
         <div v-if="!data.psdFilePath">
-          拖拽PSD文件到此处，或点击选择文件
+          拖拽PSD文件到这/点击选择文件
         </div>
         <div v-else style="text-align: left; word-break: break-all;">
           已选择: {{ data.psdFilePath }}
@@ -162,18 +128,10 @@ function openBilibiliLink() {
         @change="handleFileSelect"
         style="display: none;"
       />
-       <n-button type="info" @click="extractlayer" style="margin-top: 10px;">
+       <n-button type="tertiary" @click="extractlayer" style="margin-top: 20px;">
         提取图层
       </n-button>
-      
-      <a href="#" @click.prevent="openBilibiliLink" style="text-align: center; display: block; margin-top: 10px; color: #00a1d6; text-decoration: none; cursor: pointer;">
-        开发者：唯灵wierli
-      </a>
-      <span style="text-align: center; display: block; margin-top: 10px;">
-        beta v1.0.0
-      </span>
-    </n-space>
-  </main>
+    </main>
 </template>
 
 <style scoped>
