@@ -24,15 +24,20 @@ const themeOverrides = {
     <n-message-provider>
         <Banner/>
         <n-card>
-          <n-tabs default-value="MakeSign" justify-content="space-evenly" type="line" animated>
-            <n-tab-pane name="MakeSign" tab="批量打标">
-              <MakeSign/>
+          <n-tabs  default-value="MakeSign" justify-content="space-evenly" type="line" animated>
+            <n-tab-pane display-directive="show" name="MakeSign" tab="批量打标">
+                <MakeSign/>
+              
             </n-tab-pane>
             <n-tab-pane name="Exporter" tab="导出图层">
-               <Exporter/>
+          
+                <Exporter/>
+              
             </n-tab-pane>
             <n-tab-pane name="jay chou" tab="偏好设置">
-              <Preferences/>
+           
+                <Preferences/>
+            
             </n-tab-pane>
           </n-tabs>
         </n-card>

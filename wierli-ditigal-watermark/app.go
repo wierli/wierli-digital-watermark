@@ -8,7 +8,9 @@ import (
 	"image/color"
 	"image/png"
 	"os"
+	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -71,14 +73,16 @@ func (a *App) shutdown(ctx context.Context) {
 // filename: 输出文件名(不含扩展名)
 // layerName: 图层名称(带路径)
 // l: 图层对象
+// inputPSD: 输入PSD文件路径
 // 返回处理过程中发生的错误
-func processLayer(filename string, layerName string, l *psd.Layer) error {
+func (a *App) processLayer(filename string, layerName string, l *psd.Layer, inputPSD string) error {
 	// 递归处理子图层
 	if len(l.Layer) > 0 {
 		for i, ll := range l.Layer {
-			if err := processLayer(
+			runtime.EventsEmit(a.ctx, "loopIteration", i)
+			if err := a.processLayer(
 				fmt.Sprintf("%s_%03d", filename, i),
-				fmt.Sprintf("%s/%s", layerName, ll.Name), &ll); err != nil {
+				fmt.Sprintf("%s/%s", layerName, ll.Name), &ll, inputPSD); err != nil {
 				return err
 			}
 		}
@@ -92,7 +96,15 @@ func processLayer(filename string, layerName string, l *psd.Layer) error {
 
 	// 创建输出文件夹（使用当天日期作为文件夹名称，避免每次都创建新文件夹）
 	timestamp := time.Now().Format("20060102")
-	folderPath := fmt.Sprintf("解包图片\\解包图片_%s", timestamp)
+
+	// 提取PSD文件名（不含路径和扩展名）作为后缀
+	fileName := filepath.Base(inputPSD)
+	// 移除扩展名
+	fileExt := filepath.Ext(fileName)
+	fileBaseName := strings.TrimSuffix(fileName, fileExt)
+
+	// 构建文件夹路径，添加文件名作为后缀
+	folderPath := fmt.Sprintf("解包图片\\解包图片_%s_%s", fileBaseName, timestamp)
 	if err := os.MkdirAll(folderPath, 0755); err != nil {
 		return fmt.Errorf("创建文件夹失败: %w", err)
 	}
@@ -150,30 +162,43 @@ func (a *App) Extractlayer(psdFilePath string) string {
 	//layerImages := []string{"wierli-ditigal-watermark/打标结果/qrcode_20251014_180032/X牌模板_123456_961ba3b88e1c7b94.png"}
 	file, err := os.Open(inputPSD)
 	if err != nil {
-		panic(err)
+		return fmt.Sprintf("打开PSD文件失败: %v", err)
 	}
 	defer file.Close()
 
 	img, _, err := psd.Decode(file, &psd.DecodeOptions{SkipMergedImage: false})
 	if err != nil {
-		panic(err)
+		return fmt.Sprintf("解码PSD文件失败: %v", err)
 	}
+
+	// 初始化进度数据，设置总处理数量
+	totalLayers := len(img.Layer)
+	runtime.EventsEmit(a.ctx, "setTotalProcesses", totalLayers)
+
 	for i, layer := range img.Layer {
-		if err = processLayer(fmt.Sprintf("%03d", i), layer.Name, &layer); err != nil {
-			panic(err)
+		if err = a.processLayer(fmt.Sprintf("%03d", i), layer.Name, &layer, inputPSD); err != nil {
+			return fmt.Sprintf("处理图层 %d 失败: %v", i, err)
 		}
+		// 每次处理完一个图层，更新进度
+		runtime.EventsEmit(a.ctx, "loopIteration", i)
 	}
-	fmt.Println("解包全部图层文件")
-	return "ok"
+
+	// 处理完成后重置进度
+	runtime.EventsEmit(a.ctx, "resetProgress", nil)
+
+	fmt.Println("已解包全部图层文件")
+	return "已解包全部图层文件"
 }
 
 // QRCodeGenerate 创建包含name、authorQQ与companyQQ每个子元素的文本数组
-func (a *App) QRCodeGenerate(name string, authorQQ string, companyQQ string) string {
+// customQRcodeColor 来自前端Preferences组件的自定义颜色配置
+func (a *App) QRCodeGenerate(name string, authorQQ string, companyQQ string, customQRcodeColor string) string {
 	// 创建结果数组
 	resultSlice := []string{}
 
 	// 分割QQ号列表（每行一个QQ号）
 	qqLines := strings.Split(companyQQ, "\n")
+
 	//检测空数据
 	if name == "" {
 		return "模板名称不能为空"
@@ -190,6 +215,10 @@ func (a *App) QRCodeGenerate(name string, authorQQ string, companyQQ string) str
 	// 检测商用老师QQ列表不能为空
 	if companyQQ == "" {
 		return "商用老师QQ列表不能为空"
+	}
+	// 自定义二维码颜色不能为空
+	if customQRcodeColor == "" {
+		return "自定义二维码颜色不能为空"
 	}
 	// 为每个QQ号创建一个文本元素
 	for _, qq := range qqLines {
@@ -241,6 +270,8 @@ func (a *App) QRCodeGenerate(name string, authorQQ string, companyQQ string) str
 
 		// 2. 为每个数组元素生成二维码图片
 		for i, text := range resultSlice {
+			//把当前进度i传到loopIteration事件
+			runtime.EventsEmit(a.ctx, "loopIteration", i)
 			// 解析文本元素，提取模板名称、商用老师QQ和防伪码
 			var templateName, commercialQQ, securityCode string = name, "", ""
 
@@ -294,8 +325,40 @@ func (a *App) QRCodeGenerate(name string, authorQQ string, companyQQ string) str
 			if err != nil {
 				return fmt.Sprintf("生成二维码失败 (打标序号 %d): %v\n", i+1, err)
 			}
-			// 设置二维码颜色为橙色
-			qr.ForegroundColor = color.RGBA{R: 255, G: 165, B: 0, A: 255} // 橙色
+			// 设置二维码颜色
+			if customQRcodeColor != "" {
+				// 解析前端传入的自定义颜色值 (如 rgb(255, 165, 0))
+				colorStr := customQRcodeColor
+				// 确保移除rgb()前缀（如果存在）
+				colorStr = strings.TrimPrefix(colorStr, "rgb(")
+				colorStr = strings.TrimSuffix(colorStr, ")")
+				colorStr = strings.ReplaceAll(colorStr, " ", "") // 去除空格
+				colorParts := strings.Split(colorStr, ",")
+				if len(colorParts) >= 3 {
+					//fmt.Printf("自定义颜色解析成功: %v\n", colorStr)
+					fmt.Printf("自定义颜色解析成功: %v\n", colorParts)
+					fmt.Printf("自定义颜色解析成功: %v\n", colorParts[0])
+					fmt.Printf("自定义颜色解析成功: %v\n", colorParts[1])
+					fmt.Printf("自定义颜色解析成功: %v\n", colorParts[2])
+					// 转换为uint8类型
+					r, _ := strconv.Atoi(colorParts[0])
+					g, _ := strconv.Atoi(colorParts[1])
+					b, _ := strconv.Atoi(colorParts[2])
+					qr.ForegroundColor = color.RGBA{
+						R: uint8(r),
+						G: uint8(g),
+						B: uint8(b),
+						A: 255,
+					}
+				} else {
+					// 输出错误信息
+					fmt.Printf("自定义颜色解析失败: %v, 输入值: %s\n", err, customQRcodeColor)
+					// 如果解析失败，使用默认橙色
+					qr.ForegroundColor = color.RGBA{R: 255, G: 165, B: 0, A: 255} // 橙色
+				}
+			} else {
+				qr.ForegroundColor = color.RGBA{R: 255, G: 165, B: 0, A: 255} // 橙色
+			}
 			// 保存二维码到文件
 			if err := qr.WriteFile(256, fullPath); err != nil {
 				return fmt.Sprintf("保存二维码失败 (打标序号 %d): %v\n", i+1, err)

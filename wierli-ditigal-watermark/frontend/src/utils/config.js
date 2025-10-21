@@ -1,7 +1,12 @@
+import { LogPrint } from "../../wailsjs/runtime/runtime"
+
 // 默认配置
 const defaultConfig = {
-  rememberAuthorQQ: false,
-  authorQQ: ''
+  authorQQ: '',
+  companyQQ: '',
+  name: '',
+  customQRcodeColor: 'rgb(255,165,0)',
+  rememberInfo: false,
 }
 
 // 配置存储键名
@@ -32,10 +37,10 @@ export function initConfig() {
 export function saveConfig() {
   try {
     localStorage.setItem(CONFIG_STORAGE_KEY, JSON.stringify(globalConfig, null, 2))
-    console.log('配置保存成功:', globalConfig)
+    LogPrint(`配置保存成功: ${JSON.stringify(globalConfig, null, 2)}`)  
     return true
   } catch (error) {
-    console.error('配置保存失败:', error)
+    LogPrint(`配置保存失败: ${error}`)
     return false
   }
 }
@@ -63,37 +68,43 @@ export async function setConfig(key, value) {
   } else {
     globalConfig[key] = value
   }
-  await saveConfig()
+  saveConfig()
 }
 
+
+
+
+
 /**
- * 设置是否记住打标老师QQ
- * @param {boolean} remember - 是否记住
+ * 设置自定义二维码颜色
+ * @param {string} color - 颜色值
  */
-export async function setRememberAuthorQQ(remember) {
-  await setConfig('rememberAuthorQQ', remember)
+export function setCustomQRcodeColor(color) {
+  setConfig('customQRcodeColor', color)
 }
 
 /**
- * 设置打标老师QQ号
- * @param {string} qq - QQ号
+ * 获取自定义二维码颜色
+ * @returns {string} 颜色值
  */
-export async function setAuthorQQ(qq) {
-  await setConfig('authorQQ', qq)
+export function getCustomQRcodeColor() {
+  return globalConfig.customQRcodeColor
 }
 
-/**
- * 获取打标老师QQ号
- * @returns {string} QQ号
- */
-export function getAuthorQQ() {
-  return globalConfig.authorQQ
-}
+
 
 /**
- * 获取是否记住打标老师QQ
+ * 获取是否记住打标信息
  * @returns {boolean} 是否记住
  */
-export function getRememberAuthorQQ() {
-  return globalConfig.rememberAuthorQQ
+export function getRememberInfo() {
+  return globalConfig.rememberInfo
+}
+
+/**
+ * 设置是否记住打标信息
+ * @param {boolean} remember - 是否记住
+ */
+export function setRememberInfo(remember) {
+  setConfig('rememberInfo', remember)
 }

@@ -2,7 +2,10 @@
 import { reactive, onMounted, onUnmounted, ref } from 'vue'
 import {Extractlayer, OpenFileDialog} from '../../wailsjs/go/main/App'
 import { useMessage } from 'naive-ui'
-import { OnFileDrop, OnFileDropOff } from '../../wailsjs/runtime/runtime'
+import { LogPrint, OnFileDrop, OnFileDropOff } from '../../wailsjs/runtime/runtime'
+import { useSignStore } from '../store/signStore'
+
+const signStore = useSignStore()
 
 const message = useMessage()
 
@@ -11,6 +14,8 @@ const data = reactive({
 })
 // 创建ref用于获取拖放区域元素
 const refDrop = ref(null)
+// 控制进度条显示
+const showProgress = ref(false)
 
 // Vue生命周期钩子 - 组件挂载时
 onMounted(() => {
@@ -29,7 +34,7 @@ onMounted(() => {
           if (filePath.toLowerCase().endsWith('.psd')) {
             // 更新数据模型中的文件路径
             data.psdFilePath = filePath
-            message.success(`已成功接收文件: ${filePath}`)
+            //message.success(`已成功接收文件: ${filePath}`)
           } else {
             message.error('请选择PSD文件')
           }
@@ -53,13 +58,23 @@ async function extractlayer() {
     return
   }
   
+  // 开始提取，显示进度条
+  showProgress.value = true
+  // 初始化进度数据，设置总处理数量
+  signStore.setTotalProcesses(100)
+  
   // 调用提取图层函数
   try {
     const result = await Extractlayer(data.psdFilePath)
     message.info(result)
   } catch (error) {
     message.error('提取图层失败')
-    console.error('提取图层错误:', error)
+    LogPrint(`提取图层错误: ${error}`)
+  } finally {
+    // 提取完成，隐藏进度条
+    showProgress.value = false
+    // 重置进度数据
+    signStore.resetProgress()
   }
 }
 
@@ -72,7 +87,7 @@ async function openSystemFileDialog() {
     const filePath = await OpenFileDialog()
     if (filePath) {
       data.psdFilePath = filePath
-      message.success(`已选择文件: ${filePath}`)
+      //message.success(`已选择文件: ${filePath}`)
     }
   } catch (error) {
     message.error('选择文件时发生错误')
@@ -131,6 +146,14 @@ function handleFileSelect(event) {
        <n-button type="tertiary" @click="extractlayer" style="margin-top: 20px;">
         提取图层
       </n-button>
+        <n-progress
+          v-if="showProgress"
+          type="line"
+          :percentage="signStore.progressPercentage"
+          indicator-placement="inside"
+          processing
+          style="margin-top: 10px;"
+        />
     </main>
 </template>
 

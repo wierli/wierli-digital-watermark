@@ -4,7 +4,7 @@ import { useMessage } from 'naive-ui'
 
 const message = useMessage()
 const data = ref({
-  playStatus: true
+  playStatus: false
 })
 const audioElement = ref(null)
 const voicePath = ref('')
