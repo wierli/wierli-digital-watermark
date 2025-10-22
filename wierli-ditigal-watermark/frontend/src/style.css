@@ -24,3 +24,9 @@ body {
     height: 100vh;
     text-align: center;
 }
+/* 顶部提示信息样式 */
+.tips {
+  height: 20px;
+  line-height: 20px;
+  margin: 1.5rem auto;
+}

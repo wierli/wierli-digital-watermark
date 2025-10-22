@@ -77,7 +77,7 @@ function qrcodegenerate() {
 
 <template>
   <main>
-    <div class="result">👇 在下方输入打标信息 👇</div>
+    <div class="tips">👇 在下方输入打标信息 👇</div>
   
     <n-space vertical>
     
@@ -108,11 +108,6 @@ function qrcodegenerate() {
 </template>
 
 <style scoped>
-.result {
-  height: 20px;
-  line-height: 20px;
-  margin: 1.5rem auto;
-}
 .input-box {
   text-align: center;
 }

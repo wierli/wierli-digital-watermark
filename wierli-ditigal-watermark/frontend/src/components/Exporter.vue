@@ -113,7 +113,7 @@ function handleFileSelect(event) {
 </script>
 <template>
   <main>
-     <div class="result">👇 按下方提示操作 👇</div>
+     <div class="tips">👇 按下方提示操作 👇</div>
        <div 
           ref="refDrop"
           class="drag-area CSSDropProperty"
@@ -158,11 +158,6 @@ function handleFileSelect(event) {
 </template>
 
 <style scoped>
-.result {
-  height: 20px;
-  line-height: 20px;
-  margin: 1.5rem auto;
-}
 .input-box {
   text-align: center;
 }

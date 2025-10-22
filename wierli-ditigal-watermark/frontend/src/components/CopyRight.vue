@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { BrowserOpenURL} from '../../wailsjs/runtime/runtime'
 
+
 const active = ref(false)
 function openBilibiliLink() {
   BrowserOpenURL('https://space.bilibili.com/1823778')
@@ -19,7 +20,7 @@ function openMITLink() {
   <main>
     <n-space vertical>
       <a href="#" @click.prevent="openBilibiliLink" class="link" style="margin-top: 10px;">
-        开发者：唯灵wierli
+        唯灵wierli
       </a>
       <a href="#" @click.prevent="openGitee" class="link">
         Gitee开源地址
@@ -28,11 +29,13 @@ function openMITLink() {
         开源协议MIT 
       </a>
       <span class="version">
-        beta v1.0.1
+        beta v1.0.2
       </span>
     </n-space>
-    <n-drawer v-model:show="active" width="100%" height="80%" placement="bottom"> 
-    <n-drawer-content title="开源协议 MIT" closable>
+    <n-drawer v-model:show="active" width="100%" height="80%" placement="bottom" native-scrollbar="false" > 
+    
+    <n-drawer-content title="开源协议" closable id="drawer-content" >
+    <n-scrollbar trigger="hover">
     <p>MIT License</p>
 
     <p>Copyright (c) 2025 @Wierli</p>
@@ -54,8 +57,9 @@ function openMITLink() {
     LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.</p>
-
+</n-scrollbar>
     </n-drawer-content>
+    
   </n-drawer>
   </main>
 </template>
@@ -76,4 +80,7 @@ function openMITLink() {
       text-align: center;
       display: block;
     }
+
+
+
 </style>

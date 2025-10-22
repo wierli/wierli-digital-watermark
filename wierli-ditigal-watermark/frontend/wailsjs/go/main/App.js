@@ -13,3 +13,7 @@ export function OpenFileDialog() {
 export function QRCodeGenerate(arg1, arg2, arg3, arg4) {
   return window['go']['main']['App']['QRCodeGenerate'](arg1, arg2, arg3, arg4);
 }
+
+export function ReadPSDFile(arg1) {
+  return window['go']['main']['App']['ReadPSDFile'](arg1);
+}
