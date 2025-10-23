@@ -26,20 +26,73 @@ const refDrop = ref(null)
 const dataRef = ref();
 const imageRef = ref();
 
+//psd模式中英对照
+const psd_blending_modes = {
+    "modes": {
+      "normal": "正常",
+      "dissolve": "溶解",
+      "darken": "变暗",
+      "multiply": "正片叠底",
+      "color_burn": "颜色加深",
+      "linear_burn": "线性加深",
+      "darker_color": "深色",
+      "lighten": "变亮",
+      "screen": "滤色",
+      "color_dodge": "颜色减淡",
+      "linear_dodge(add)": "线性减淡(添加)",
+      "lighter_color": "浅色",
+      "overlay": "叠加",
+      "soft_light": "柔光",
+      "hard_light": "强光",
+      "vivid_light": "亮光",
+      "linear_light": "线性光",
+      "pin_light": "点光",
+      "hard_mix": "实色混合",
+      "difference": "差值",
+      "exclusion": "排除",
+      "subtract": "减去",
+      "divide": "划分",
+      "hue": "色相",
+      "saturation": "饱和度",
+      "color": "颜色",
+      "luminosity": "明度",
+      "behind": "背后",
+      "clear": "清除"
+    }
+}
 
 function view(psd: PSD) {
     console.log("执行了view函数") 
     const data = psd.tree().export();
+    const str_data = {
+      "宽度": data.document.width,
+      "高度": data.document.height,
+      "图层数量": data.children.length,
+      "图层": [
+        data.children.map(child => {
+              return {
+                  "名称": child.name,
+                  "类型": child.type === 'layer' ? '图层' : child.type === 'group' ? '组' : '未知',
+                  "混合模式": psd_blending_modes.modes[child.blendingMode] || child.blendingMode
+              }
+          })
+      ]
+    }
     const dataString = JSON.stringify(data, undefined, 2);
+    const str_data_json = JSON.stringify(str_data, undefined, 2);
     if (dataRef.value) {
-        dataRef.value.innerHTML = dataString;
+        dataRef.value.innerHTML = "<p>" + str_data_json + "</p>";
     }
     const img = (psd.image as any).toPng();
     if (imageRef.value) {
+        img.width = 280
+        img.height = 280
+        imageRef.value.innerHTML = "";
         imageRef.value.appendChild(img);
     }
 
     console.log("psd data:", data);
+    console.log("str_data:", str_data);
 }
 
 const loadPSDAsUint8Array = async (filePath: string): Promise<Uint8Array> => {
@@ -62,41 +115,52 @@ const loadPSDAsUint8Array = async (filePath: string): Promise<Uint8Array> => {
     
     console.log('接收到Go后端返回的数据，类型:', typeof result);
     
-    // 处理不同类型的返回结果
-    let numberArray: number[];
-    if (Array.isArray(result)) {
-      numberArray = result;
-      console.log('数据是数组类型，长度:', numberArray.length);
-    } else if (result instanceof ArrayBuffer) {
+    // 处理base64编码的数据
+    let uint8Array: Uint8Array;
+    if (typeof result === 'string') {
+      // 如果是base64字符串，需要解码
+      console.log('检测到base64编码的数据，正在进行解码...');
+      
+      // 解码base64字符串
+      const binaryString = atob(result);
+      const len = binaryString.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) {
+        bytes[i] = binaryString.charCodeAt(i);
+      }
+      uint8Array = bytes;
+    } else if (Array.isArray(result)) {
+      // 原有的数组处理逻辑
+      console.log('数据是数组类型，长度:', result.length);
+      uint8Array = new Uint8Array(result);
+    } else if ((result as any) instanceof ArrayBuffer) {
       // 如果后端直接返回ArrayBuffer
-      console.log('数据是ArrayBuffer类型，长度:', result.byteLength);
-      numberArray = Array.from(new Uint8Array(result));
+      console.log('数据是ArrayBuffer类型，长度:', (result as any).byteLength);
+      uint8Array = new Uint8Array(result);
     } else {
       // 尝试转换为字符串然后解析
       try {
         const jsonStr = JSON.stringify(result);
-        numberArray = JSON.parse(jsonStr);
+        const numberArray = JSON.parse(jsonStr);
         console.log('数据已转换为数组，长度:', numberArray.length);
+        uint8Array = new Uint8Array(numberArray);
       } catch (e) {
         throw new Error(`无法将返回数据转换为数组: ${e}`);
       }
     }
     
     // 显示前16个字节（PSD文件头应该包含特定标识）
-    const headerBytes = numberArray.slice(0, 16);
+    const headerBytes = Array.from(uint8Array.slice(0, 16));
     console.log('文件头字节:', headerBytes);
     
     // 验证是否为PSD文件（PSD文件头前4字节应该是'8BPS'的ASCII码）
-    const isPSD = numberArray.length >= 4 && 
-                 numberArray[0] === 0x38 && // '8'
-                 numberArray[1] === 0x42 && // 'B'
-                 numberArray[2] === 0x50 && // 'P'
-                 numberArray[3] === 0x53;  // 'S'
+    const isPSD = uint8Array.length >= 4 && 
+                 uint8Array[0] === 0x38 && // '8'
+                 uint8Array[1] === 0x42 && // 'B'
+                 uint8Array[2] === 0x50 && // 'P'
+                 uint8Array[3] === 0x53;  // 'S'
     
     console.log('是否为PSD文件:', isPSD);
-    
-    // 使用正确的numberArray创建Uint8Array
-    const uint8Array = new Uint8Array(numberArray);
     
     console.log('创建的Uint8Array:', {
       length: uint8Array.length,
@@ -113,6 +177,51 @@ const loadPSDAsUint8Array = async (filePath: string): Promise<Uint8Array> => {
   }
 }
 
+async function lunch(filePath :any) {
+    // 入参基础校验
+    if (!filePath) {
+        console.warn('无效的文件路径');
+        message.error('无效的文件路径');
+        return;
+    }
+
+    try {
+        const uint8Array = await loadPSDAsUint8Array(filePath);
+        
+        console.log(`准备解析PSD文件，数据长度: ${uint8Array.length}`);
+
+        // 方法1: 尝试使用 fromDroppedFile 解析
+        try {
+            const blob = new Blob([uint8Array], { type: 'image/vnd.adobe.photoshop' });
+            const file = new File([blob], 'temp.psd', { type: 'image/vnd.adobe.photoshop' });
+
+            const psd = await PSD.fromDroppedFile(file);
+            console.log('PSD文件解析成功 (fromDroppedFile)');
+            view(psd);
+            return;
+
+        } catch (dropErr) {
+            console.warn('PSD解析失败 (fromDroppedFile):', dropErr);
+
+            // 方法2: 回退至构造函数方式
+            try {
+                const psd = new PSD(uint8Array.buffer);
+                psd.parse();
+                console.log('PSD文件解析成功 (构造函数)');
+                view(psd);
+                return;
+
+            } catch (constructorError) {
+                console.error('PSD解析失败 (构造函数):', constructorError);
+                message.error('PSD文件解析失败，请检查文件格式或库的兼容性');
+            }
+        }
+
+    } catch (loadErr) {
+        console.error('加载PSD文件数据失败:', loadErr);
+        message.error('无法加载PSD文件数据');
+    }
+}
 
 // Vue生命周期钩子 - 组件挂载时
 onMounted(() => {
@@ -138,46 +247,7 @@ onMounted(() => {
             message.info('PSD文件已选择')
             //执行PSD文件解析操作
             console.log("filePath:", filePath)
-            // 调用修改后的函数，现在返回Uint8Array
-            loadPSDAsUint8Array(filePath).then((uint8Array) => {
-              console.log('准备解析PSD文件，数据长度:', uint8Array.length);
-              
-              try {
-                // 方法1: 尝试使用fromDroppedFile方法解析
-                console.log('尝试方法1: fromDroppedFile');
-                
-                // 将Uint8Array转换为Blob，再转换为File对象，这样fromDroppedFile方法可能会正常工作
-                const blob = new Blob([uint8Array], { type: 'image/vnd.adobe.photoshop' });
-                const file = new File([blob], 'temp.psd', { type: 'image/vnd.adobe.photoshop' });
-                console.log('创建的File对象:', file);
-                
-                PSD.fromDroppedFile(file).then((psd: PSD) => {
-                  console.log('PSD文件解析成功 (fromDroppedFile)');
-                  view(psd);
-                }).catch((err: any) => {
-                  console.error('PSD解析失败 (fromDroppedFile):', err);
-                  
-                  // 如果方法1失败，尝试方法2: 直接使用构造函数
-                  console.log('尝试方法2: 直接使用构造函数');
-                  try {
-                    // 直接使用Uint8Array的buffer创建PSD实例
-                    const psd = new PSD(uint8Array.buffer);
-                    psd.parse();
-                    console.log('PSD文件解析成功 (构造函数)');
-                    view(psd);
-                  } catch (constructorError) {
-                    console.error('PSD解析失败 (构造函数):', constructorError);
-                    message.error('PSD文件解析失败，请检查文件格式或库的兼容性');
-                  }
-                });
-              } catch (e) {
-                console.error('解析过程中发生错误:', e);
-                message.error('处理PSD文件时发生错误');
-              }
-            }).catch(err => {
-              console.error('加载PSD文件数据失败:', err);
-              message.error('无法加载PSD文件数据');
-            })
+            lunch(filePath)
             
             //message.success(`已成功接收文件: ${filePath}`)
           } else {
@@ -210,6 +280,7 @@ async function openSystemFileDialog() {
     const filePath = await OpenFileDialog()
     if (filePath) {
       data.psdFilePath = filePath
+      lunch(filePath)
       //message.success(`已选择文件: ${filePath}`)
     }
   } catch (error) {
@@ -268,8 +339,8 @@ function handleFileSelect(event: any) {
       />
      
         <div id="content">
-            <div ref="imageRef" id="image"></div>
-            <pre ref="dataRef" id="data"></pre>
+            <div ref="imageRef" id="image" width="100%" style="margin-top: 20px;"></div>
+            <pre ref="dataRef" id="data" style="text-align: left;"></pre>
         </div>
    
   

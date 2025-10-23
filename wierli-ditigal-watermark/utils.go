@@ -44,6 +44,15 @@ func (a *App) processLayer(filename string, layerName string, l *psd.Layer, inpu
 		return nil
 	}
 
+	// 获取图像边界
+	bounds := l.Picker.Bounds()
+	
+	// 检查图像尺寸是否有效
+	if bounds.Dx() <= 0 || bounds.Dy() <= 0 {
+		fmt.Printf("跳过无效尺寸图层: %s (尺寸: %dx%d)\n", layerName, bounds.Dx(), bounds.Dy())
+		return nil
+	}
+
 	// 创建输出文件夹（使用当天日期作为文件夹名称，避免每次都创建新文件夹）
 	timestamp := time.Now().Format("20060102")
 

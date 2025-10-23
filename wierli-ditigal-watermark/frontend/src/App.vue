@@ -44,6 +44,7 @@ function goToNextTab() {
   <n-config-provider  :theme-overrides="themeOverrides" :theme="darkTheme">
   <div class="content" style="background-color: #18181c;">
     <n-message-provider>
+      <n-scrollbar trigger="hover" style="max-height: 700px">
         <Banner/>
         <n-card>
           <n-tabs v-model:value="activeTab" justify-content="start" type="line" animated placement="top">
@@ -75,6 +76,7 @@ function goToNextTab() {
           </n-tabs>
         </n-card>
         <CopyRight/>
+      </n-scrollbar>
     </n-message-provider>
   </div>
 </n-config-provider>
