@@ -29,7 +29,7 @@ function openMITLink() {
         开源协议MIT 
       </a>
       <span class="version">
-        beta v1.0.2
+        beta v1.0.3
       </span>
     </n-space>
     <n-drawer v-model:show="active" width="100%" height="80%" placement="bottom" native-scrollbar="false" > 

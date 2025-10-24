@@ -1,11 +1,13 @@
 <script setup>
 import { useMessage } from 'naive-ui'
 import { ref, onMounted, watch } from 'vue'
-import { setCustomQRcodeColor, getCustomQRcodeColor, setRememberInfo, getRememberInfo, setConfig } from '../utils/config'
+import { setCustomQRcodeColor, getCustomQRcodeColor, setRememberInfo, getRememberInfo, setConfig,getConfig} from '../utils/config'
 import { useSignStore } from '../store/signStore'
 import { LogPrint } from '../../wailsjs/runtime/runtime'
 
-const checkedRef = ref(false)
+const checkedRef = ref(false) // 记住打标信息
+const checkedAutoOpenSignRef = ref(false) // 自动打开打标的文件夹
+const checkedAutoOpenExportRef = ref(false) // 自动打开导出的文件夹
 //自定义二维码颜色
 const customQRcodeColorRef = ref('')
 const message = useMessage()
@@ -14,9 +16,13 @@ const signStore = useSignStore()
 // 组件挂载时加载配置
 onMounted(() => {
   checkedRef.value = getRememberInfo()
+  checkedAutoOpenSignRef.value = getConfig('AutoOpenSign')
+  checkedAutoOpenExportRef.value = getConfig('AutoOpenExport')
   // 同步store中的颜色到本地ref
   customQRcodeColorRef.value = signStore.customQRcodeColor || getCustomQRcodeColor()
 })
+
+
 
 // 监听颜色变化并更新store
 const handleColorChange = async (newColor)=> {
@@ -53,13 +59,40 @@ const handleCheckedChange = async (checked) => {
   message.success('设置已保存')
 }
 
-
+// 处理checkedAutoOpenSignRef复选框状态变化
+const handleCheckedAutoOpenSignChange = async (checked) => {
+  checkedAutoOpenSignRef.value = checked
+  try {
+    // 同步更新store中的状态
+    setConfig('AutoOpenSign', checked)
+    signStore.setAutoOpenSign(checked)
+    message.success('设置已保存')
+  } catch (error) {
+    console.error('设置保存失败:', error)
+    message.error(`设置保存失败:${error}`)
+  }
+  
+}
+// 处理checkedAutoOpenExportRef复选框状态变化
+const handleCheckedAutoOpenExportChange = async (checked) => {
+  checkedAutoOpenExportRef.value = checked
+  try {
+    // 同步更新store中的状态
+    setConfig('AutoOpenExport', checked)
+    signStore.setAutoOpenExport(checked)
+    message.success('设置已保存')
+  } catch (error) {
+    console.error('设置保存失败:', error)
+    message.error(`设置保存失败:${error}`)
+  }
+}
 </script>
 <template>
     <n-collapse :default-expanded-names="['MakeSign', 'Exporter']">
         <n-collapse-item title="打标相关" name="MakeSign">
             <n-space justify="start">
                 <n-checkbox :checked="checkedRef" label="记住打标信息" @update:checked="handleCheckedChange" />
+                <n-checkbox :checked="checkedAutoOpenSignRef" label="打标后自动打开文件夹" @update:checked="handleCheckedAutoOpenSignChange" />
             </n-space>
             <n-space justify="start">
                 <span>自定义二维码颜色</span>
@@ -73,7 +106,7 @@ const handleCheckedChange = async (checked) => {
         </n-collapse-item>
         <n-collapse-item title="导出相关" name="Exporter">
             <n-space justify="start">
-                功能正在开发中...
+                <n-checkbox :checked="checkedAutoOpenExportRef" label="导出后自动打开文件夹" @update:checked="handleCheckedAutoOpenExportChange" />
             </n-space>
         </n-collapse-item>
     </n-collapse>

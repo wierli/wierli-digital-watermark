@@ -3,6 +3,13 @@ package main
 import (
 	"embed"
 	"log"
+	"os"
+	"path/filepath"
+	"time"
+
+	"go.uber.org/zap"
+	"go.uber.org/zap/zapcore"
+	"gopkg.in/natefinch/lumberjack.v2"
 
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/logger"
@@ -17,9 +24,55 @@ var assets embed.FS
 //go:embed build/appicon.png
 var icon []byte
 
+// Global logger instance
+var zapLogger *zap.Logger
+
+func init() {
+	// 创建 logs 目录
+	if err := os.MkdirAll("logs", 0755); err != nil {
+		log.Fatalf("创建 logs 目录失败: %v", err)
+	}
+
+	// 配置日志轮转
+	logFile := &lumberjack.Logger{
+		Filename:   filepath.Join("logs", time.Now().Format("2006-01-02")+".log"),
+		MaxSize:    10, // megabytes
+		MaxBackups: 3,
+		MaxAge:     7, // days
+	}
+
+	// 创建 zap 编码器配置
+	encoderConfig := zapcore.EncoderConfig{
+		TimeKey:        "time",
+		LevelKey:       "level",
+		NameKey:        "logger",
+		CallerKey:      "caller",
+		MessageKey:     "msg",
+		StacktraceKey:  "stacktrace",
+		LineEnding:     zapcore.DefaultLineEnding,
+		EncodeLevel:    zapcore.LowercaseLevelEncoder,
+		EncodeTime:     zapcore.ISO8601TimeEncoder,
+		EncodeDuration: zapcore.SecondsDurationEncoder,
+		EncodeCaller:   zapcore.ShortCallerEncoder,
+	}
+
+	// 创建核心日志处理器
+	core := zapcore.NewCore(
+		zapcore.NewJSONEncoder(encoderConfig),
+		zapcore.AddSync(logFile),
+		zapcore.DebugLevel,
+	)
+
+	// 创建 logger
+	zapLogger = zap.New(core, zap.AddCaller(), zap.AddStacktrace(zapcore.ErrorLevel))
+}
+
 func main() {
+	defer zapLogger.Sync()
+
 	// Create an instance of the app structure
 	app := NewApp()
+	app.SetLogger(zapLogger)
 
 	// Create application with options
 	err := wails.Run(&options.App{
@@ -84,6 +137,6 @@ func main() {
 	})
 
 	if err != nil {
-		log.Fatal(err)
+		zapLogger.Fatal("应用程序运行失败", zap.Error(err))
 	}
 }

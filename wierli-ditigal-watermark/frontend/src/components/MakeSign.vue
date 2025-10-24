@@ -1,6 +1,6 @@
 <script setup>
 import { reactive, ref, watch, onMounted, onBeforeUnmount } from 'vue'
-import { QRCodeGenerate } from '../../wailsjs/go/main/App'
+import { QRCodeGenerate,OpenFolder} from '../../wailsjs/go/main/App'
 import { useMessage } from 'naive-ui'
 import { initConfig, getRememberInfo, getCustomQRcodeColor, getConfig } from '../utils/config'
 import { LogPrint } from '../../wailsjs/runtime/runtime'
@@ -24,19 +24,16 @@ onMounted(() => {
     signStore.name = config.name || ''
     signStore.companyQQ = config.companyQQ || ''
     signStore.customQRcodeColor = config.customQRcodeColor || ''
+    signStore.AutoOpenSign = config.AutoOpenSign || false
+    signStore.AutoOpenExport = config.AutoOpenExport || false
   }
   
   // 监听store进度变化，可用于调试
   watch(() => signStore.processProgress, (newVal) => {
     LogPrint(`Progress updated: ${newVal}`)
   })
+  
 })
-
-
-
-
-
-
 
 function qrcodegenerate() {
   // 显示进度条并重置进度
@@ -55,13 +52,32 @@ function qrcodegenerate() {
   // 调用后端生成二维码函数
   QRCodeGenerate(signStore.name, signStore.authorQQ, signStore.companyQQ, signStore.customQRcodeColor).then(result => {
     // 模拟进度达到100%表示完成
-    setTimeout(() => {
+    setTimeout(async () => {
       // 短暂延迟后隐藏进度条
       showProgress.value = false
       signStore.resetProgress()
       
       // 显示成功消息
-      message.info(result)
+      message.info("打标完成")
+      
+      // 检查是否需要自动打开文件夹
+      console.log('是否自动打开文件夹:', signStore.AutoOpenSign)
+      console.log('文件夹路径:', result)
+      if (signStore.AutoOpenSign) {
+        // 调用后端打开文件夹方法
+        // 注意：这里result是文件夹路径
+        console.log('正在调用OpenFolder方法')
+        try {
+          await OpenFolder(result)
+          console.log('成功调用OpenFolder方法')
+          message.success('已自动打开文件夹')
+        } catch (error) {
+          console.error('打开文件夹失败:', error)
+          message.error('打开文件夹失败: ' + error.message)
+        }
+      } else {
+        console.log('AutoOpenSign为false，不执行打开文件夹操作')
+      }
     }, 500)
   }).catch(error => {
     // 隐藏进度条并重置进度

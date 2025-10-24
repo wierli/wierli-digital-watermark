@@ -6,6 +6,8 @@ export const useSignStore = defineStore('sign', {
     authorQQ: '',
     companyQQ: '',
     customQRcodeColor: '',
+    AutoOpenSign: false,
+    AutoOpenExport: false,
     processProgress: 0, // 当前进度值
     totalProcesses: 0 // 总处理数量
   }),
@@ -44,12 +46,22 @@ export const useSignStore = defineStore('sign', {
     setCustomQRcodeColor(value) {
       this.customQRcodeColor = value
     },
+
+    setAutoOpenSign(value) {
+      this.AutoOpenSign = value
+    },
+
+    setAutoOpenExport(value) {
+      this.AutoOpenExport = value
+    },
     
     updateAll(data) {
       this.name = data.name || this.name
       this.authorQQ = data.authorQQ || this.authorQQ
       this.companyQQ = data.companyQQ || this.companyQQ
       this.customQRcodeColor = data.customQRcodeColor || this.customQRcodeColor
+      this.AutoOpenSign = data.AutoOpenSign !== undefined ? data.AutoOpenSign : this.AutoOpenSign
+      this.AutoOpenExport = data.AutoOpenExport !== undefined ? data.AutoOpenExport : this.AutoOpenExport
     },
     
     reset() {
@@ -59,6 +71,8 @@ export const useSignStore = defineStore('sign', {
       this.customQRcodeColor = ''
       this.processProgress = 0
       this.totalProcesses = 0
+      this.AutoOpenSign = false
+      this.AutoOpenExport = false
     },
     
     // 设置处理进度

@@ -1,6 +1,6 @@
 <script setup>
 import { reactive, onMounted, onUnmounted, ref } from 'vue'
-import {Extractlayer, OpenFileDialog} from '../../wailsjs/go/main/App'
+import {Extractlayer, OpenFileDialog, OpenFolder} from '../../wailsjs/go/main/App'
 import { useMessage } from 'naive-ui'
 import { LogPrint, OnFileDrop, OnFileDropOff } from '../../wailsjs/runtime/runtime'
 import { useSignStore } from '../store/signStore'
@@ -64,22 +64,39 @@ async function extractlayer() {
   signStore.setTotalProcesses(100)
   
   // 调用提取图层函数
+  let result
   try {
-    const result = await Extractlayer(data.psdFilePath)
-    message.info(result)
+    result = await Extractlayer(data.psdFilePath)
+    message.info("图层提取完成: " + result)
+    console.log('folderPath:', result)
   } catch (error) {
-    message.error('提取图层失败')
-    LogPrint(`提取图层错误: ${error}`)
+    message.error('提取图层失败: ' + error.message)
+    console.error('提取图层错误:', error)
+    result = null
   } finally {
     // 提取完成，隐藏进度条
     showProgress.value = false
     // 重置进度数据
     signStore.resetProgress()
   }
+  
+  // 如果提取成功且启用了自动打开功能，则打开文件夹
+  if (result && signStore.AutoOpenExport) {
+    console.log('正在调用OpenFolder方法，文件夹路径:', result)
+    try {
+      await OpenFolder(result)
+      console.log('成功调用OpenFolder方法')
+      message.success('已自动打开文件夹')
+    } catch (error) {
+      console.error('打开文件夹失败:', error)
+      message.error('打开文件夹失败: ' + error.message)
+    }
+  } else if (!result) {
+    console.log('提取失败，不执行打开文件夹操作')
+  } else {
+    console.log('AutoOpenExport为false，不执行打开文件夹操作')
+  }
 }
-
-
-
 
 // 打开系统文件选择对话框
 async function openSystemFileDialog() {

@@ -7,6 +7,8 @@ const defaultConfig = {
   name: '',
   customQRcodeColor: 'rgb(255,165,0)',
   rememberInfo: false,
+  AutoOpenSign: false,
+  AutoOpenExport: false,
 }
 
 // 配置存储键名
@@ -70,10 +72,6 @@ export async function setConfig(key, value) {
   }
   saveConfig()
 }
-
-
-
-
 
 /**
  * 设置自定义二维码颜色
