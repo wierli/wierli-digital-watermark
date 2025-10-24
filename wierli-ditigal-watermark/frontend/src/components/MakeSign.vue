@@ -5,6 +5,7 @@ import { useMessage } from 'naive-ui'
 import { initConfig, getRememberInfo, getCustomQRcodeColor, getConfig } from '../utils/config'
 import { LogPrint } from '../../wailsjs/runtime/runtime'
 import { useSignStore } from '../store/signStore'
+//import { savePSD } from '../utils/utils'
 
 
 const message = useMessage()
@@ -32,6 +33,16 @@ onMounted(() => {
   watch(() => signStore.processProgress, (newVal) => {
     LogPrint(`Progress updated: ${newVal}`)
   })
+
+  // 监听 Go 发送的gotoSavePSD-Now事件
+  // EventsOn('gotoSavePSD-Now', (uint8Array, signPixelArray,filePath) => {
+  //   savePSD(uint8Array, signPixelArray).then(buffer,filePath => { 
+  //     //把buffer传回到golang那边让后端保存文件
+  //     EventsEmit("save-PSD-buffer",buffer,filePath)
+  //   }).catch(error => {
+  //     message.error('执行savePSD函数报错: ' + error.message)
+  //   })
+  // });
   
 })
 

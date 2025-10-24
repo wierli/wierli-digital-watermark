@@ -7,6 +7,9 @@ import { OnFileDrop, OnFileDropOff } from '../../wailsjs/runtime/runtime'
 // @ts-ignore
 import PSD from '@n.see/psd-parser';
 
+
+
+
 //var PSD = require('psd');
 
 // 注释掉PSD导入，避免CoffeeScript解析问题
@@ -94,6 +97,7 @@ function view(psd: PSD) {
     console.log("psd data:", data);
     console.log("str_data:", str_data);
 }
+
 
 const loadPSDAsUint8Array = async (filePath: string): Promise<Uint8Array> => {
   try {
@@ -189,15 +193,16 @@ async function lunch(filePath :any) {
         const uint8Array = await loadPSDAsUint8Array(filePath);
         
         console.log(`准备解析PSD文件，数据长度: ${uint8Array.length}`);
-
-        // 方法1: 尝试使用 fromDroppedFile 解析
+       
+        
+        // 使用PSD库解析并显示
         try {
             const blob = new Blob([uint8Array], { type: 'image/vnd.adobe.photoshop' });
             const file = new File([blob], 'temp.psd', { type: 'image/vnd.adobe.photoshop' });
 
-            const psd = await PSD.fromDroppedFile(file);
+            const psdView = await PSD.fromDroppedFile(file);
             console.log('PSD文件解析成功 (fromDroppedFile)');
-            view(psd);
+            view(psdView);
             return;
 
         } catch (dropErr) {
@@ -205,10 +210,10 @@ async function lunch(filePath :any) {
 
             // 方法2: 回退至构造函数方式
             try {
-                const psd = new PSD(uint8Array.buffer);
-                psd.parse();
+                const psdView = new PSD(uint8Array.buffer);
+                psdView.parse();
                 console.log('PSD文件解析成功 (构造函数)');
-                view(psd);
+                view(psdView);
                 return;
 
             } catch (constructorError) {

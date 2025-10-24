@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"os"
 	"strings"
 
 	"go.uber.org/zap"
@@ -48,6 +49,34 @@ func (a *App) startup(ctx context.Context) {
 		}
 	})
 
+	// 监听 前端发回来的PSD文件buffer数据 进行保存
+	runtime.EventsOn(ctx, "save-PSD-buffer", func(optionalData ...interface{}) {
+		a.logger.Info("接收到PSD文件buffer数据")
+		// 检查参数数量
+		if len(optionalData) < 2 {
+			a.logger.Warn("接收到的数据不完整", zap.Int("dataCount", len(optionalData)))
+			return
+		}
+		// 类型断言并检查
+		buffer, ok1 := optionalData[0].([]uint8)
+		filePath, ok2 := optionalData[1].(string)
+		if !ok1 || !ok2 {
+			a.logger.Error("数据类型断言失败",
+				zap.Bool("bufferOK", ok1),
+				zap.Bool("pathOK", ok2),
+				zap.Any("optionalData", optionalData))
+			return
+		}
+
+		// 将buffer数据保存到filePath文件路径
+		err := saveBufferToFile(buffer, filePath)
+		if err != nil {
+			a.logger.Error("保存文件失败", zap.Error(err), zap.String("filePath", filePath))
+		} else {
+			a.logger.Info("文件保存成功", zap.String("filePath", filePath))
+		}
+	})
+
 }
 
 // domReady is called after front-end resources have been loaded
@@ -67,4 +96,17 @@ func (a *App) beforeClose(ctx context.Context) (prevent bool) {
 // shutdown is called at application termination
 func (a *App) shutdown(ctx context.Context) {
 	a.logger.Info("应用程序终止")
+}
+
+// 将buffer数据保存到指定文件路径
+func saveBufferToFile(buffer []uint8, filePath string) error {
+	// 实现保存逻辑
+	file, err := os.Create(filePath)
+	if err != nil {
+		return err
+	}
+	defer file.Close()
+
+	_, err = file.Write(buffer)
+	return err
 }

@@ -271,7 +271,6 @@ func (a *App) processLayerWithFolder(filename string, layerName string, l *psd.L
 }
 
 // QRCodeGenerate 创建包含name、authorQQ与companyQQ每个子元素的文本数组
-// customQRcodeColor 来自前端Preferences组件的自定义颜色配置
 func (a *App) QRCodeGenerate(name string, authorQQ string, companyQQ string, customQRcodeColor string) string {
 	// 创建结果数组
 	resultSlice := []string{}
@@ -449,6 +448,18 @@ func (a *App) QRCodeGenerate(name string, authorQQ string, companyQQ string, cus
 				a.logger.Error("保存二维码失败", zap.Int("index", i+1), zap.Error(err))
 				return fmt.Sprintf("保存二维码失败 (打标序号 %d): %v\n", i+1, err)
 			} else {
+				png, err := qr.PNG(100)
+				if err != nil {
+					a.logger.Error("生成二维码字节类型失败", zap.Error(err))
+					return fmt.Sprintf("生成二维码字节类型失败: %v\n", err)
+				}
+				//psd 是未打标的psd文件 ArrayBuffer
+				//png 是防伪码的字节数据 Uint8Array
+				//fullPath 打标结果文件存放的路径
+				continue
+				var psd byte = 65 //临时使用 防止golang编译器报错
+				runtime.EventsEmit(a.ctx, "gotoSavePSD-Now", psd, png, fullPath)
+
 				a.logger.Info("已生成二维码", zap.String("fullPath", fullPath))
 			}
 		}

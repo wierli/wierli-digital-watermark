@@ -32,7 +32,7 @@ function openMITLink() {
         beta v1.0.3
       </span>
     </n-space>
-    <n-drawer v-model:show="active" width="100%" height="80%" placement="bottom" native-scrollbar="false" > 
+    <n-drawer v-model:show="active" width="100%" height="80%" placement="bottom"> 
     
     <n-drawer-content title="开源协议" closable id="drawer-content" >
     <n-scrollbar trigger="hover">
