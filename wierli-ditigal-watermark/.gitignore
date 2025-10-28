@@ -113,3 +113,6 @@ dist
 # PhotoShop files
 *.psd
 *.psb
+
+# temp exe
+wierli-ditigal-watermark/build/bin/*.exe
