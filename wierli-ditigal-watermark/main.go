@@ -64,7 +64,7 @@ func init() {
 	)
 
 	// 创建 logger
-	zapLogger = zap.New(core, zap.AddCaller(), zap.AddStacktrace(zapcore.ErrorLevel))
+	zapLogger = zap.New(core, zap.AddCaller(), zap.AddStacktrace(zapcore.DebugLevel))
 }
 
 func main() {

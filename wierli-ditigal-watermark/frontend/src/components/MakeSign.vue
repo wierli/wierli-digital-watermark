@@ -1,12 +1,15 @@
 <script setup>
-import { reactive, ref, watch, onMounted, onBeforeUnmount } from 'vue'
-import { QRCodeGenerate,OpenFolder} from '../../wailsjs/go/main/App'
+import { reactive, ref, watch, onMounted, onUnmounted } from 'vue'
+import { QRCodeGenerate,OpenFolder,OpenFileDialog} from '../../wailsjs/go/main/App'
 import { useMessage } from 'naive-ui'
 import { initConfig, getRememberInfo, getCustomQRcodeColor, getConfig } from '../utils/config'
-import { LogPrint } from '../../wailsjs/runtime/runtime'
+import { LogPrint,OnFileDrop,OnFileDropOff,EventsOn,EventsEmit } from '../../wailsjs/runtime/runtime'
 import { useSignStore } from '../store/signStore'
-//import { savePSD } from '../utils/utils'
+import { savePSD } from '../utils/utils'
 
+const data = reactive({
+  psdFilePath: "",
+})
 
 const message = useMessage()
 
@@ -34,17 +37,62 @@ onMounted(() => {
     LogPrint(`Progress updated: ${newVal}`)
   })
 
-  // 监听 Go 发送的gotoSavePSD-Now事件
-  // EventsOn('gotoSavePSD-Now', (uint8Array, signPixelArray,filePath) => {
-  //   savePSD(uint8Array, signPixelArray).then(buffer,filePath => { 
-  //     //把buffer传回到golang那边让后端保存文件
-  //     EventsEmit("save-PSD-buffer",buffer,filePath)
-  //   }).catch(error => {
-  //     message.error('执行savePSD函数报错: ' + error.message)
-  //   })
-  // });
-  
+  //监听 Go 发送的gotoSavePSD-Now事件
+  EventsOn('gotoSavePSD-Now', (uint8Array, signPixelArray,filePath) => {
+    console.log("执行了gotoSavePSD-Now")
+    //console.log("signPixelArray:" +signPixelArray)
+    const result = savePSD(uint8Array, signPixelArray, filePath)
+    console.log("savePSD 执行完毕")
+    // 使用 .then()
+    arrayBufferToBase64(result[0]).then(base64Str => {
+        //console.log(base64Str); // 输出base64字符串
+        EventsEmit("save-PSD-buffer", base64Str, result[1])
+    }).catch(error => {
+        console.error('Error:', error);
+    });
+ 
+  });
+
+  // 监听文件拖放事件
+  OnFileDrop((x, y, paths) => {
+    if (refDrop.value) {
+      const bb = refDrop.value.getBoundingClientRect()
+      // 检查拖放位置是否在指定区域内
+      if (x >= bb.left && x <= bb.right && y >= bb.top && y <= bb.bottom) {
+        console.log('文件拖放到指定区域:', paths)
+        
+        // 处理拖放的文件
+        if (Array.isArray(paths) && paths.length > 0) {
+          const filePath = paths[0]
+          // 检查是否为PSD文件
+          if (filePath.toLowerCase().endsWith('.psd')) {
+            // 更新数据模型中的文件路径
+            data.psdFilePath = filePath
+            //message.success(`已成功接收文件: ${filePath}`)
+          } else {
+            message.error('请选择PSD文件')
+          }
+        }
+      }
+    }
+  }, false) // 设置为false以手动处理拖放目标
 })
+
+const arrayBufferToBase64 = (arrayBuffer) => {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () => {
+          // reader.result 是 data URL，形如 'data:application/octet-stream;base64,...'
+          // 我们只需要提取 base64 部分
+          const base64 = reader.result.split(',')[1]
+          resolve(base64)
+        }
+        reader.onerror = reject
+        // 将 ArrayBuffer 转换为 data URL
+        reader.readAsDataURL(new Blob([arrayBuffer]))
+      })
+    }
+
 
 function qrcodegenerate() {
   // 显示进度条并重置进度
@@ -61,7 +109,7 @@ function qrcodegenerate() {
   }
   
   // 调用后端生成二维码函数
-  QRCodeGenerate(signStore.name, signStore.authorQQ, signStore.companyQQ, signStore.customQRcodeColor).then(result => {
+  QRCodeGenerate(signStore.name, signStore.authorQQ, signStore.companyQQ, signStore.customQRcodeColor,data.psdFilePath).then(result => {
     // 模拟进度达到100%表示完成
     setTimeout(async () => {
       // 短暂延迟后隐藏进度条
@@ -99,7 +147,39 @@ function qrcodegenerate() {
     message.error('生成二维码失败: ' + error.message)
   })
 }
+// Vue生命周期钩子 - 组件卸载时
+onUnmounted(() => {
+  // 清理事件监听
+  OnFileDropOff()
+})
+// 打开系统文件选择对话框
+async function openSystemFileDialog() {
+  try {
+    const filePath = await OpenFileDialog()
+    if (filePath) {
+      data.psdFilePath = filePath
+      //message.success(`已选择文件: ${filePath}`)
+    }
+  } catch (error) {
+    message.error('选择文件时发生错误')
+    console.error('文件选择错误:', error)
+  }
+}
 
+// 处理文件选择
+function handleFileSelect(event) {
+  if (event.target.files && event.target.files.length > 0) {
+    const file = event.target.files[0]
+    if (file.name.endsWith('.psd')) {
+      data.psdFilePath = file.path
+      message.success(`已选择文件: ${file.path} / ${file.name}`)
+    } else {
+      message.error('请选择PSD文件')
+    }
+    // 重置input值，允许再次选择同一个文件
+    event.target.value = ''
+  }
+}
 </script>
 
 <template>
@@ -116,7 +196,35 @@ function qrcodegenerate() {
       placeholder="粘贴商用老师的接龙QQ列表，每行一个QQ号"
       clearable
       />
-     
+      <div 
+          ref="refDrop"
+          class="drag-area CSSDropProperty"
+          @click="openSystemFileDialog"
+          
+          style="
+            border: 2px dashed #00a1d6;
+            border-radius: 5px;
+            padding: 20px;
+            text-align: center;
+            margin-top: 10px;
+            cursor: pointer;
+          "
+        >
+        <div v-if="!data.psdFilePath">
+          拖拽PSD文件到这/点击选择文件
+        </div>
+        <div v-else style="text-align: left; word-break: break-all;">
+          已选择: {{ data.psdFilePath }}
+        </div>
+      </div>
+      <!-- 隐藏的文件输入框 -->
+      <input 
+        ref="fileInput"
+        type="file"
+        accept=".psd"
+        @change="handleFileSelect"
+        style="display: none;"
+      />
       <n-button type="tertiary" @click="qrcodegenerate" style="margin-top: 10px;">
         开始打标
       </n-button>

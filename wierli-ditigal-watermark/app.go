@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"encoding/base64"
+	"fmt"
 	"os"
 	"strings"
 
@@ -51,28 +53,43 @@ func (a *App) startup(ctx context.Context) {
 
 	// 监听 前端发回来的PSD文件buffer数据 进行保存
 	runtime.EventsOn(ctx, "save-PSD-buffer", func(optionalData ...interface{}) {
+		runtime.LogPrint(a.ctx, "接收到PSD文件buffer数据")
 		a.logger.Info("接收到PSD文件buffer数据")
+
 		// 检查参数数量
 		if len(optionalData) < 2 {
+			runtime.LogPrint(a.ctx, "接收到的数据不完整")
 			a.logger.Warn("接收到的数据不完整", zap.Int("dataCount", len(optionalData)))
 			return
 		}
 		// 类型断言并检查
-		buffer, ok1 := optionalData[0].([]uint8)
+
+		bufferstr, ok1 := optionalData[0].(string)
+		runtime.LogPrint(a.ctx, fmt.Sprintf("optionalData[0]类型: %T", optionalData[0]))
 		filePath, ok2 := optionalData[1].(string)
+		runtime.LogPrint(a.ctx, "filePath:"+filePath)
+		//runtime.LogPrint(a.ctx, "bufferstr:"+bufferstr)
 		if !ok1 || !ok2 {
+			runtime.LogPrint(a.ctx, "数据类型断言失败")
 			a.logger.Error("数据类型断言失败",
 				zap.Bool("bufferOK", ok1),
 				zap.Bool("pathOK", ok2),
 				zap.Any("optionalData", optionalData))
 			return
 		}
-
-		// 将buffer数据保存到filePath文件路径
-		err := saveBufferToFile(buffer, filePath)
+		// 解码 base64 到 []byte (即 []uint8)
+		data, err := base64.StdEncoding.DecodeString(bufferstr)
 		if err != nil {
+			fmt.Println("Error decoding base64:", err)
+			return
+		}
+		// 将buffer数据保存到filePath文件路径
+		err = saveBufferToFile(data, filePath)
+		if err != nil {
+			runtime.LogPrint(a.ctx, "保存文件失败")
 			a.logger.Error("保存文件失败", zap.Error(err), zap.String("filePath", filePath))
 		} else {
+			runtime.LogPrint(a.ctx, "文件保存成功")
 			a.logger.Info("文件保存成功", zap.String("filePath", filePath))
 		}
 	})

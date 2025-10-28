@@ -271,7 +271,7 @@ func (a *App) processLayerWithFolder(filename string, layerName string, l *psd.L
 }
 
 // QRCodeGenerate 创建包含name、authorQQ与companyQQ每个子元素的文本数组
-func (a *App) QRCodeGenerate(name string, authorQQ string, companyQQ string, customQRcodeColor string) string {
+func (a *App) QRCodeGenerate(name string, authorQQ string, companyQQ string, customQRcodeColor string, psdFilePath string) string {
 	// 创建结果数组
 	resultSlice := []string{}
 
@@ -399,11 +399,17 @@ func (a *App) QRCodeGenerate(name string, authorQQ string, companyQQ string, cus
 
 			// 生成文件名：模板名称_商用老师QQ_防伪码.png
 			fileName := fmt.Sprintf("%s_%s_%s.png", templateName, commercialQQ, securityCode)
+			psdFileName := fmt.Sprintf("%s_%s_%s.psd", templateName, commercialQQ, securityCode)
 			// 去除文件名中的非法字符
 			fileName = strings.ReplaceAll(fileName, "|", "_")
 			fileName = strings.ReplaceAll(fileName, ":", "_")
 			fileName = strings.ReplaceAll(fileName, " ", "")  // 去除空格
 			fileName = strings.ReplaceAll(fileName, "_", "_") // 确保只有下划线作为分隔符
+			psdFileName = strings.ReplaceAll(psdFileName, "|", "_")
+			psdFileName = strings.ReplaceAll(psdFileName, ":", "_")
+			psdFileName = strings.ReplaceAll(psdFileName, " ", "")
+			psdFileName = strings.ReplaceAll(psdFileName, "_", "_")
+			psdFilePath2 := fmt.Sprintf("%s/%s", folderPath, psdFileName)
 			fullPath := fmt.Sprintf("%s/%s", folderPath, fileName)
 
 			// 生成二维码
@@ -448,18 +454,28 @@ func (a *App) QRCodeGenerate(name string, authorQQ string, companyQQ string, cus
 				a.logger.Error("保存二维码失败", zap.Int("index", i+1), zap.Error(err))
 				return fmt.Sprintf("保存二维码失败 (打标序号 %d): %v\n", i+1, err)
 			} else {
-				png, err := qr.PNG(100)
+				png, err := qr.PNG(256)
 				if err != nil {
+					//runtime.LogPrint(a.ctx, "生成二维码字节类型失败: "+err.Error())
 					a.logger.Error("生成二维码字节类型失败", zap.Error(err))
 					return fmt.Sprintf("生成二维码字节类型失败: %v\n", err)
 				}
 				//psd 是未打标的psd文件 ArrayBuffer
 				//png 是防伪码的字节数据 Uint8Array
 				//fullPath 打标结果文件存放的路径
-				continue
-				var psd byte = 65 //临时使用 防止golang编译器报错
-				runtime.EventsEmit(a.ctx, "gotoSavePSD-Now", psd, png, fullPath)
 
+				psdBuffer, err := a.ReadPSDFile(psdFilePath) //临时使用 防止golang编译器报错
+				if psdBuffer == nil {
+					runtime.LogPrint(a.ctx, "已生成psdBuffer")
+				}
+				//runtime.LogPrint(a.ctx, string(psdBuffer))
+				if err != nil {
+					runtime.LogPrint(a.ctx, "读取PSD文件失败: "+err.Error())
+					a.logger.Error("读取PSD文件失败", zap.Error(err))
+					return fmt.Sprintf("读取PSD文件失败: %v\n", err)
+				}
+				runtime.EventsEmit(a.ctx, "gotoSavePSD-Now", psdBuffer, png, psdFilePath2)
+				runtime.LogPrint(a.ctx, "已生成二维码: "+string(fullPath))
 				a.logger.Info("已生成二维码", zap.String("fullPath", fullPath))
 			}
 		}

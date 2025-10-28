@@ -14,8 +14,8 @@ export function OpenFolder(arg1) {
   return window['go']['main']['App']['OpenFolder'](arg1);
 }
 
-export function QRCodeGenerate(arg1, arg2, arg3, arg4) {
-  return window['go']['main']['App']['QRCodeGenerate'](arg1, arg2, arg3, arg4);
+export function QRCodeGenerate(arg1, arg2, arg3, arg4, arg5) {
+  return window['go']['main']['App']['QRCodeGenerate'](arg1, arg2, arg3, arg4, arg5);
 }
 
 export function ReadPSDFile(arg1) {
