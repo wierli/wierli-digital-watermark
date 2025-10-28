@@ -109,3 +109,7 @@ dist
 # 项目生成的输出文件夹
 打标结果/
 解包图片/
+
+# PhotoShop files
+*.psd
+*.psb
