@@ -454,9 +454,8 @@ func (a *App) QRCodeGenerate(name string, authorQQ string, companyQQ string, cus
 				a.logger.Error("保存二维码失败", zap.Int("index", i+1), zap.Error(err))
 				return fmt.Sprintf("保存二维码失败 (打标序号 %d): %v\n", i+1, err)
 			} else {
-				png, err := qr.PNG(256)
+				png, err := qr.PNG(100)
 				if err != nil {
-					//runtime.LogPrint(a.ctx, "生成二维码字节类型失败: "+err.Error())
 					a.logger.Error("生成二维码字节类型失败", zap.Error(err))
 					return fmt.Sprintf("生成二维码字节类型失败: %v\n", err)
 				}
@@ -465,17 +464,12 @@ func (a *App) QRCodeGenerate(name string, authorQQ string, companyQQ string, cus
 				//fullPath 打标结果文件存放的路径
 
 				psdBuffer, err := a.ReadPSDFile(psdFilePath) //临时使用 防止golang编译器报错
-				if psdBuffer == nil {
-					runtime.LogPrint(a.ctx, "已生成psdBuffer")
-				}
-				//runtime.LogPrint(a.ctx, string(psdBuffer))
 				if err != nil {
-					runtime.LogPrint(a.ctx, "读取PSD文件失败: "+err.Error())
 					a.logger.Error("读取PSD文件失败", zap.Error(err))
 					return fmt.Sprintf("读取PSD文件失败: %v\n", err)
 				}
 				runtime.EventsEmit(a.ctx, "gotoSavePSD-Now", psdBuffer, png, psdFilePath2)
-				runtime.LogPrint(a.ctx, "已生成二维码: "+string(fullPath))
+
 				a.logger.Info("已生成二维码", zap.String("fullPath", fullPath))
 			}
 		}

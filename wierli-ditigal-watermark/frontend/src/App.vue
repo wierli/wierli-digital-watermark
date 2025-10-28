@@ -22,64 +22,55 @@ const themeOverrides = {
   }
 
 // tab配置和状态管理
-const activeTab = ref('MakeSign')
-const tabs = ['MakeSign', 'Exporter', 'WaterMark', 'LayerParser', 'Preferences']
+// const activeTab = ref('MakeSign')
+// const tabs = ['MakeSign', 'Exporter', 'WaterMark', 'LayerParser', 'Preferences']
 
 // 切换到上一个tab
-function goToPrevTab() {
-  const currentIndex = tabs.indexOf(activeTab.value)
-  const prevIndex = (currentIndex - 1 + tabs.length) % tabs.length
-  activeTab.value = tabs[prevIndex]
-}
+// function goToPrevTab() {
+//   const currentIndex = tabs.indexOf(activeTab.value)
+//   const prevIndex = (currentIndex - 1 + tabs.length) % tabs.length
+//   activeTab.value = tabs[prevIndex]
+// }
 
 // 切换到下一个tab
-function goToNextTab() {
-  const currentIndex = tabs.indexOf(activeTab.value)
-  const nextIndex = (currentIndex + 1) % tabs.length
-  activeTab.value = tabs[nextIndex]
-}
+// function goToNextTab() {
+//   const currentIndex = tabs.indexOf(activeTab.value)
+//   const nextIndex = (currentIndex + 1) % tabs.length
+//   activeTab.value = tabs[nextIndex]
+// }
 </script>
 
 <template>
   <n-config-provider  :theme-overrides="themeOverrides" :theme="darkTheme">
-  <div class="content" style="background-color: #18181c;">
-    <n-message-provider>
-      <n-scrollbar trigger="hover" style="max-height: 700px">
-        <Banner/>
-        <n-card>
-          <n-tabs v-model:value="activeTab" justify-content="start" type="line" animated placement="top">
-            <template #prefix>
-              <n-button text @click="goToPrevTab" style="cursor: pointer;">
-                ◀️
-              </n-button>
-            </template>
-            <n-tab-pane display-directive="show" name="MakeSign" tab="打标工具">
-                <MakeSign/>
-            </n-tab-pane>
-            <n-tab-pane name="Exporter" tab="PSD解包">
-                <Exporter/>
-            </n-tab-pane>
-            <n-tab-pane name="WaterMark" tab="水印添加">
-                <WaterMark/>
-            </n-tab-pane>
-             <n-tab-pane name="LayerParser" tab="图层解析">
-                <LayerParser/>
-            </n-tab-pane>
-            <n-tab-pane name="Preferences" tab="偏好设置">
-                <Preferences/>
-            </n-tab-pane>
-            <template #suffix>
-              <n-button text @click="goToNextTab" style="cursor: pointer;">
-                ▶️
-              </n-button>
-            </template>
-          </n-tabs>
-        </n-card>
-        <CopyRight/>
-      </n-scrollbar>
-    </n-message-provider>
-  </div>
-</n-config-provider>
+    <div class="content" style="background-color: #18181c;">
+      <n-message-provider>
+        <n-scrollbar trigger="hover" style="max-height: 700px">
+          <Banner/>
+          <n-card>
+            <n-tabs default-value="MakeSign" justify-content="start" type="line" placement="top" >
+            
+              <n-tab-pane name="MakeSign" tab="打标工具">
+                  <MakeSign/>
+              </n-tab-pane>
+              <n-tab-pane name="Exporter" tab="PSD解包">
+                  <Exporter/>
+              </n-tab-pane>
+              <n-tab-pane name="WaterMark" tab="水印添加">
+                  <WaterMark/>
+              </n-tab-pane>
+              <n-tab-pane name="LayerParser" tab="图层解析">
+                  <LayerParser/>
+              </n-tab-pane>
+              <n-tab-pane name="Preferences" tab="偏好设置">
+                  <Preferences/>
+              </n-tab-pane>
+            </n-tabs>
+          </n-card>
+          <CopyRight/>
+        </n-scrollbar>
+      </n-message-provider>
+    </div>
+  </n-config-provider>
 </template>
 
 <style>

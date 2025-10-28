@@ -37,21 +37,32 @@ onMounted(() => {
     LogPrint(`Progress updated: ${newVal}`)
   })
 
-  //监听 Go 发送的gotoSavePSD-Now事件
-  EventsOn('gotoSavePSD-Now', (uint8Array, signPixelArray,filePath) => {
-    console.log("执行了gotoSavePSD-Now")
-    //console.log("signPixelArray:" +signPixelArray)
-    const result = savePSD(uint8Array, signPixelArray, filePath)
-    console.log("savePSD 执行完毕")
-    // 使用 .then()
-    arrayBufferToBase64(result[0]).then(base64Str => {
-        //console.log(base64Str); // 输出base64字符串
-        EventsEmit("save-PSD-buffer", base64Str, result[1])
-    }).catch(error => {
-        console.error('Error:', error);
+        // 定义异步处理函数
+    const handleSavePSD = async (uint8Array, signPixelArray, filePath) => {
+      try {
+        console.log("执行了gotoSavePSD-Now");
+        const result = await savePSD(uint8Array, signPixelArray, filePath);
+        console.log("savePSD 执行完毕");
+    
+        arrayBufferToBase64(result[0])
+          .then(base64Str => {
+            EventsEmit("save-PSD-buffer", base64Str, result[1]);
+          })
+          .catch(error => {
+            console.error('Error:', error);
+          });
+      } catch (error) {
+        console.error("savePSD 异常:", error);
+      }
+    };
+    
+    // 在 EventsOn 中调用异步函数
+    EventsOn('gotoSavePSD-Now', (uint8Array, signPixelArray, filePath) => {
+      handleSavePSD(uint8Array, signPixelArray, filePath);
     });
+    
  
-  });
+  
 
   // 监听文件拖放事件
   OnFileDrop((x, y, paths) => {
@@ -76,7 +87,7 @@ onMounted(() => {
       }
     }
   }, false) // 设置为false以手动处理拖放目标
-})
+});
 
 const arrayBufferToBase64 = (arrayBuffer) => {
       return new Promise((resolve, reject) => {
@@ -91,7 +102,7 @@ const arrayBufferToBase64 = (arrayBuffer) => {
         // 将 ArrayBuffer 转换为 data URL
         reader.readAsDataURL(new Blob([arrayBuffer]))
       })
-    }
+}
 
 
 function qrcodegenerate() {
