@@ -111,6 +111,24 @@ func (a *App) OpenFileDialog() string {
 	return file
 }
 
+// OpenWaterMarkFileDialog 打开文件选择对话框，返回选择的水印文件路径
+func (a *App) OpenWaterMarkFileDialog() string {
+	options := runtime.OpenDialogOptions{
+		Title:            "选择水印文件",
+		Filters:          []runtime.FileFilter{{Pattern: "*.jpg;*.jpeg;*.png", DisplayName: "水印文件"}},
+		DefaultDirectory: "",
+	}
+
+	file, err := runtime.OpenFileDialog(a.ctx, options)
+	if err != nil {
+		a.logger.Error("打开文件对话框失败", zap.Error(err))
+		return ""
+	}
+
+	a.logger.Info("通过对话框选择文件", zap.String("filePath", file))
+	return file
+}
+
 // OpenFolder 打开指定路径的文件夹
 func (a *App) OpenFolder(folderPath string) error {
 	a.logger.Info("尝试打开文件夹", zap.String("folderPath", folderPath))

@@ -64,24 +64,35 @@ function goToNextTab() {
         <n-scrollbar trigger="hover" style="max-height: 700px">
           <Banner/>
           <n-card>
-            <n-tabs default-value="MakeSign" justify-content="start" type="line" placement="top" ref="tabsInstRef" v-model:value="value">
+            <n-tabs default-value="MakeSign" justify-content="start" type="line" placement="top" ref="tabsInstRef" v-model:value="value" animate-in-view="fade-in-left" animated>
+           
               <template #prefix>
                   <span class="clickable" @click="goToPrevTab">⬅️</span>
               </template>
               <n-tab-pane name="MakeSign" tab="打标工具">
+                <keep-alive>
                   <MakeSign/>
+                </keep-alive>
               </n-tab-pane>
               <n-tab-pane name="Exporter" tab="PSD解包">
+                <keep-alive>
                   <Exporter/>
+                </keep-alive>  
               </n-tab-pane>
               <n-tab-pane name="WaterMark" tab="水印添加">
+                <keep-alive>
                   <WaterMark/>
+                </keep-alive>
               </n-tab-pane>
               <n-tab-pane name="LayerParser" tab="图层解析">
+                <keep-alive>
                   <LayerParser/>
+                </keep-alive>
               </n-tab-pane>
               <n-tab-pane name="Preferences" tab="偏好设置">
+                <keep-alive>
                   <Preferences/>
+                </keep-alive>
               </n-tab-pane>
               <template #suffix>
                   <span class="clickable" @click="goToNextTab">➡️</span>

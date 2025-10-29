@@ -6,6 +6,7 @@ import { useSignStore } from '../store/signStore'
 import { LogPrint } from '../../wailsjs/runtime/runtime'
 
 const checkedRef = ref(false) // 记住打标信息
+const checkedOrginWaterRef = ref(false) // 使用软件自带水印
 const checkedAutoOpenSignRef = ref(false) // 自动打开打标的文件夹
 const checkedAutoOpenExportRef = ref(false) // 自动打开导出的文件夹
 //自定义二维码颜色
@@ -19,6 +20,7 @@ onMounted(() => {
   checkedRef.value = getRememberInfo()
   checkedAutoOpenSignRef.value = getConfig('AutoOpenSign')
   checkedAutoOpenExportRef.value = getConfig('AutoOpenExport')
+  checkedOrginWaterRef.value = getConfig('OrginWater')
   // 同步store中的颜色到本地ref
   customQRcodeColorRef.value = signStore.customQRcodeColor || getCustomQRcodeColor()
   signPixel.value = signStore.signPixel || getConfig('signPixel')
@@ -32,6 +34,13 @@ const handleColorChange = async (newColor)=> {
   // 同时保存到配置中
   setCustomQRcodeColor(newColor)
 }
+
+//监听signPixel变化并更新store
+watch(signPixel, async (newPixel) => {
+  signStore.setSignPixel(newPixel)
+  // 同时保存到配置中
+  setConfig('signPixel', newPixel)
+})
 
 // 处理复选框状态变化
 const handleCheckedChange = async (checked) => {
@@ -76,6 +85,20 @@ const handleCheckedAutoOpenSignChange = async (checked) => {
   }
   
 }
+// 处理handleCheckedOrginWaterChange复选框状态变化
+const handleCheckedOrginWaterChange = async (checked) => {
+  checkedOrginWaterRef.value = checked
+  try {
+    // 同步更新store中的状态
+    setConfig('OrginWater', checked)
+    signStore.setOrginWater(checked)
+    message.success('设置已保存')
+  } catch (error) {
+    console.error('设置保存失败:', error)
+    message.error(`设置保存失败:${error}`)
+  }
+  
+}
 // 处理checkedAutoOpenExportRef复选框状态变化
 const handleCheckedAutoOpenExportChange = async (checked) => {
   checkedAutoOpenExportRef.value = checked
@@ -89,12 +112,16 @@ const handleCheckedAutoOpenExportChange = async (checked) => {
     message.error(`设置保存失败:${error}`)
   }
 }
+defineOptions({
+  name: 'Preferences'
+})
 </script>
 <template>
     <n-collapse :default-expanded-names="['MakeSign', 'Exporter']">
         <n-collapse-item title="打标相关" name="MakeSign">
             <n-space justify="start">
                 <n-checkbox :checked="checkedRef" label="记住打标信息" @update:checked="handleCheckedChange" />
+                <n-checkbox :checked="checkedOrginWaterRef" label="是否使用软件自带水印" @update:checked="handleCheckedOrginWaterChange" />
                 <n-checkbox :checked="checkedAutoOpenSignRef" label="打标后自动打开文件夹" @update:checked="handleCheckedAutoOpenSignChange" />
             </n-space>
             <n-space justify="start">

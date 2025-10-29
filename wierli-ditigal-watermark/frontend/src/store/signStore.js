@@ -9,6 +9,7 @@ export const useSignStore = defineStore('sign', {
     signPixel: "256",
     AutoOpenSign: false,
     AutoOpenExport: false,
+    OrginWater: false,
     processProgress: 0, // 当前进度值
     totalProcesses: 0 // 总处理数量
   }),
@@ -53,6 +54,10 @@ export const useSignStore = defineStore('sign', {
       this.AutoOpenSign = value
     },
 
+    setOrginWater(value) {
+      this.OrginWater = value
+    },
+
     setAutoOpenExport(value) {
       this.AutoOpenExport = value
     },
@@ -69,6 +74,7 @@ export const useSignStore = defineStore('sign', {
       this.AutoOpenSign = data.AutoOpenSign !== undefined ? data.AutoOpenSign : this.AutoOpenSign
       this.AutoOpenExport = data.AutoOpenExport !== undefined ? data.AutoOpenExport : this.AutoOpenExport
       this.signPixel = data.signPixel || this.signPixel
+      this.OrginWater = data.OrginWater !== undefined ? data.OrginWater : this.OrginWater
     },
     
     reset() {
@@ -81,6 +87,7 @@ export const useSignStore = defineStore('sign', {
       this.AutoOpenSign = false
       this.AutoOpenExport = false
       this.signPixel = "256"
+      this.OrginWater = false
     },
     
     // 设置处理进度

@@ -107,3 +107,4 @@ export function getRememberInfo() {
 export function setRememberInfo(remember) {
   setConfig('rememberInfo', remember)
 }
+

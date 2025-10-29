@@ -141,7 +141,9 @@ function handleFileSelect(event) {
     event.target.value = ''
   }
 }
-
+defineOptions({
+  name: 'Exporter'
+})
 </script>
 <template>
   <main>

@@ -8,6 +8,8 @@ export function OpenFileDialog():Promise<string>;
 
 export function OpenFolder(arg1:string):Promise<void>;
 
+export function OpenWaterMarkFileDialog():Promise<string>;
+
 export function QRCodeGenerate(arg1:string,arg2:string,arg3:string,arg4:string,arg5:string,arg6:number):Promise<string>;
 
 export function ReadPSDFile(arg1:string):Promise<Array<number>>;

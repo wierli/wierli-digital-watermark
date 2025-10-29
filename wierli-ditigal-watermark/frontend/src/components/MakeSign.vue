@@ -56,6 +56,7 @@ onMounted(() => {
     signStore.customQRcodeColor = config.customQRcodeColor || ''
     signStore.AutoOpenSign = config.AutoOpenSign || false
     signStore.AutoOpenExport = config.AutoOpenExport || false
+    signStore.OrginWater = config.OrginWater || false
   }
   
   // 监听store进度变化，可用于调试
@@ -201,6 +202,9 @@ function handleFileSelect(event) {
     event.target.value = ''
   }
 }
+defineOptions({
+  name: 'MakeSign'
+})
 </script>
 
 <template>

@@ -14,6 +14,10 @@ export function OpenFolder(arg1) {
   return window['go']['main']['App']['OpenFolder'](arg1);
 }
 
+export function OpenWaterMarkFileDialog() {
+  return window['go']['main']['App']['OpenWaterMarkFileDialog']();
+}
+
 export function QRCodeGenerate(arg1, arg2, arg3, arg4, arg5, arg6) {
   return window['go']['main']['App']['QRCodeGenerate'](arg1, arg2, arg3, arg4, arg5, arg6);
 }

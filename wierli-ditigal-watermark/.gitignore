@@ -115,4 +115,4 @@ dist
 *.psb
 
 # temp exe
-wierli-ditigal-watermark/build/bin/*.exe
+*.exe

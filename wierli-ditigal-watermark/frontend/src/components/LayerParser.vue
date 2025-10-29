@@ -317,7 +317,9 @@ function handleFileSelect(event: any) {
     event.target.value = ''
   }
 }
-
+defineOptions({
+  name: 'LayerParser'
+})
 </script>
 <template>
   
