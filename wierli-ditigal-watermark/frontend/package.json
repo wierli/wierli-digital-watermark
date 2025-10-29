@@ -11,6 +11,7 @@
   "dependencies": {
     "@n.see/psd-parser": "^1.1.4",
     "ag-psd": "^28.4.1",
+    "canvas-confetti": "^1.9.4",
     "coffeescript-module": "^0.2.1",
     "file-saver": "^2.0.5",
     "iconv-lite": "^0.7.0",

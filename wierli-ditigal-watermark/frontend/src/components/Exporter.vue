@@ -4,14 +4,23 @@ import {Extractlayer, OpenFileDialog, OpenFolder} from '../../wailsjs/go/main/Ap
 import { useMessage } from 'naive-ui'
 import { LogPrint, OnFileDrop, OnFileDropOff } from '../../wailsjs/runtime/runtime'
 import { useSignStore } from '../store/signStore'
+import  confetti  from 'canvas-confetti';
 
 const signStore = useSignStore()
+const loading = ref(false);
 
 const message = useMessage()
 
 const data = reactive({
   psdFilePath: ""
 })
+const shootConfetti = () => {
+  confetti({
+    particleCount: 150,
+    spread: 180,
+    origin: { y: 0.6 }
+  });
+};
 // 创建ref用于获取拖放区域元素
 const refDrop = ref(null)
 // 控制进度条显示
@@ -52,6 +61,8 @@ onUnmounted(() => {
 
 
 async function extractlayer() {
+  if (loading.value) return;
+  loading.value = true;
   // 检查是否有选择文件
   if (!data.psdFilePath) {
     message.error('请先选择PSD文件')
@@ -68,14 +79,18 @@ async function extractlayer() {
   try {
     result = await Extractlayer(data.psdFilePath)
     message.info("图层提取完成: " + result)
+    shootConfetti()
+    loading.value = false
     console.log('folderPath:', result)
   } catch (error) {
     message.error('提取图层失败: ' + error.message)
     console.error('提取图层错误:', error)
+    loading.value = false
     result = null
   } finally {
     // 提取完成，隐藏进度条
     showProgress.value = false
+    loading.value = false
     // 重置进度数据
     signStore.resetProgress()
   }
@@ -160,8 +175,8 @@ function handleFileSelect(event) {
         @change="handleFileSelect"
         style="display: none;"
       />
-       <n-button type="tertiary" @click="extractlayer" style="margin-top: 20px;">
-        提取图层
+       <n-button type="tertiary" @click="extractlayer" style="margin-top: 20px;" :disabled="loading">
+         {{ loading ? '提取中...' : '提取图层' }}
       </n-button>
         <n-progress
           v-if="showProgress"

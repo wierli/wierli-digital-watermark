@@ -6,7 +6,7 @@ export const useSignStore = defineStore('sign', {
     authorQQ: '',
     companyQQ: '',
     customQRcodeColor: '',
-    signPixel: 256,
+    signPixel: "256",
     AutoOpenSign: false,
     AutoOpenExport: false,
     processProgress: 0, // 当前进度值
@@ -80,7 +80,7 @@ export const useSignStore = defineStore('sign', {
       this.totalProcesses = 0
       this.AutoOpenSign = false
       this.AutoOpenExport = false
-      this.signPixel = 256
+      this.signPixel = "256"
     },
     
     // 设置处理进度

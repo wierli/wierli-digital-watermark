@@ -3,11 +3,18 @@ import { reactive, onMounted, onUnmounted, ref } from 'vue'
 import { OpenFileDialog,ReadPSDFile } from '../../wailsjs/go/main/App'
 import { useMessage } from 'naive-ui'
 import { OnFileDrop, OnFileDropOff } from '../../wailsjs/runtime/runtime'
-//import { useSignStore } from '../store/signStore'
+import  confetti  from 'canvas-confetti';
+
 // @ts-ignore
 import PSD from '@n.see/psd-parser';
 
-
+const shootConfetti = () => {
+  confetti({
+    particleCount: 150,
+    spread: 180,
+    origin: { y: 0.6 }
+  });
+};
 
 
 //var PSD = require('psd');
@@ -203,6 +210,7 @@ async function lunch(filePath :any) {
             const psdView = await PSD.fromDroppedFile(file);
             console.log('PSD文件解析成功 (fromDroppedFile)');
             view(psdView);
+            shootConfetti()
             return;
 
         } catch (dropErr) {
@@ -214,6 +222,7 @@ async function lunch(filePath :any) {
                 psdView.parse();
                 console.log('PSD文件解析成功 (构造函数)');
                 view(psdView);
+                shootConfetti()
                 return;
 
             } catch (constructorError) {

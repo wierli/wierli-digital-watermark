@@ -3,22 +3,48 @@ import { reactive, ref, watch, onMounted, onUnmounted } from 'vue'
 import { QRCodeGenerate,OpenFolder,OpenFileDialog} from '../../wailsjs/go/main/App'
 import { useMessage } from 'naive-ui'
 import { initConfig, getRememberInfo, getCustomQRcodeColor, getConfig } from '../utils/config'
-import { LogPrint,OnFileDrop,OnFileDropOff,EventsOn,EventsEmit } from '../../wailsjs/runtime/runtime'
+import { LogPrint,OnFileDrop,OnFileDropOff,EventsOn,EventsEmit,EventsOff } from '../../wailsjs/runtime/runtime'
 import { useSignStore } from '../store/signStore'
 import { savePSD } from '../utils/utils'
+import  confetti  from 'canvas-confetti';
 
 const data = reactive({
   psdFilePath: "",
 })
 
+const loading = ref(false);
 const message = useMessage()
+const shootConfetti = () => {
+  confetti({
+    particleCount: 150,
+    spread: 180,
+    origin: { y: 0.6 }
+  });
+};
 
 // 创建store实例
 const signStore = useSignStore()
 
 // 进度条控制变量
 const showProgress = ref(false)
-
+// 定义异步处理函数
+const handleSavePSD = async (uint8Array, signPixelArray, filePath) => {
+      try {
+        console.log("执行了gotoSavePSD-Now");
+        const result = await savePSD(uint8Array, signPixelArray, filePath);
+        console.log("savePSD 执行完毕");
+    
+        arrayBufferToBase64(result[0])
+          .then(base64Str => {
+            EventsEmit("save-PSD-buffer", base64Str, result[1]);
+          })
+          .catch(error => {
+            console.error('Error:', error);
+          });
+      } catch (error) {
+        console.error("savePSD 异常:", error);
+      }
+    };
 // 组件挂载时初始化配置并加载保存的参数
 onMounted(() => {
   // 从config中获取已保存的配置
@@ -37,32 +63,11 @@ onMounted(() => {
     LogPrint(`Progress updated: ${newVal}`)
   })
 
-        // 定义异步处理函数
-    const handleSavePSD = async (uint8Array, signPixelArray, filePath) => {
-      try {
-        console.log("执行了gotoSavePSD-Now");
-        const result = await savePSD(uint8Array, signPixelArray, filePath);
-        console.log("savePSD 执行完毕");
+  // 在 EventsOn 中调用异步函数
+  EventsOn('gotoSavePSD-Now', (uint8Array, signPixelArray, filePath) => {
+    handleSavePSD(uint8Array, signPixelArray, filePath);
+  });
     
-        arrayBufferToBase64(result[0])
-          .then(base64Str => {
-            EventsEmit("save-PSD-buffer", base64Str, result[1]);
-          })
-          .catch(error => {
-            console.error('Error:', error);
-          });
-      } catch (error) {
-        console.error("savePSD 异常:", error);
-      }
-    };
-    
-    // 在 EventsOn 中调用异步函数
-    EventsOn('gotoSavePSD-Now', (uint8Array, signPixelArray, filePath) => {
-      handleSavePSD(uint8Array, signPixelArray, filePath);
-    });
-    
- 
-  
 
   // 监听文件拖放事件
   OnFileDrop((x, y, paths) => {
@@ -106,6 +111,8 @@ const arrayBufferToBase64 = (arrayBuffer) => {
 
 
 function qrcodegenerate() {
+  if (loading.value) return;
+  loading.value = true;
   // 显示进度条并重置进度
   showProgress.value = true
   signStore.resetProgress()
@@ -120,15 +127,16 @@ function qrcodegenerate() {
   }
   
   // 调用后端生成二维码函数
-  QRCodeGenerate(signStore.name, signStore.authorQQ, signStore.companyQQ, signStore.customQRcodeColor,data.psdFilePath,signStore.signPixel).then(result => {
+  QRCodeGenerate(signStore.name, signStore.authorQQ, signStore.companyQQ, signStore.customQRcodeColor,data.psdFilePath,parseInt(signStore.signPixel, 10)).then(result => {
     // 模拟进度达到100%表示完成
     setTimeout(async () => {
       // 短暂延迟后隐藏进度条
       showProgress.value = false
       signStore.resetProgress()
-      
+      loading.value = false
       // 显示成功消息
       message.info("打标完成")
+      shootConfetti()
       
       // 检查是否需要自动打开文件夹
       console.log('是否自动打开文件夹:', signStore.AutoOpenSign)
@@ -152,6 +160,7 @@ function qrcodegenerate() {
   }).catch(error => {
     // 隐藏进度条并重置进度
     showProgress.value = false
+    loading.value = false
     signStore.resetProgress()
     
     // 显示错误消息
@@ -162,6 +171,7 @@ function qrcodegenerate() {
 onUnmounted(() => {
   // 清理事件监听
   OnFileDropOff()
+  EventsOff('gotoSavePSD-Now')
 })
 // 打开系统文件选择对话框
 async function openSystemFileDialog() {
@@ -236,8 +246,8 @@ function handleFileSelect(event) {
         @change="handleFileSelect"
         style="display: none;"
       />
-      <n-button type="tertiary" @click="qrcodegenerate" style="margin-top: 10px;">
-        开始打标
+      <n-button type="tertiary" @click="qrcodegenerate" style="margin-top: 10px;" :disabled="loading">
+        {{ loading ? '打标中...' : '开始打标' }}
       </n-button>
         <n-progress
           v-if="showProgress"

@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import MakeSign from './components/MakeSign.vue'
 import CopyRight from './components/CopyRight.vue'
 import Exporter from './components/Exporter.vue'
@@ -8,7 +8,9 @@ import LayerParser from './components/LayerParser.vue'
 
 import Banner from './components/Banner.vue'
 import { darkTheme, NConfigProvider } from 'naive-ui'
-import { ref } from 'vue'
+import type { TabsInst } from 'naive-ui'
+import { nextTick,ref } from 'vue'
+
 
 // 主题配置
 const themeOverrides = {
@@ -21,23 +23,38 @@ const themeOverrides = {
     }
   }
 
+
+const tabsInstRef = ref<TabsInst | null>(null)
+
+const valueRef = ref('MakeSign')
+
+// function handleClick() {
+//   valueRef.value = 'MakeSign'
+//   nextTick(() => tabsInstRef.value?.syncBarPosition())
+// }
+
+const value = valueRef
+
 // tab配置和状态管理
-// const activeTab = ref('MakeSign')
-// const tabs = ['MakeSign', 'Exporter', 'WaterMark', 'LayerParser', 'Preferences']
+//const activeTab = ref('MakeSign')
+const tabs = ['MakeSign', 'Exporter', 'WaterMark', 'LayerParser', 'Preferences']
 
 // 切换到上一个tab
-// function goToPrevTab() {
-//   const currentIndex = tabs.indexOf(activeTab.value)
-//   const prevIndex = (currentIndex - 1 + tabs.length) % tabs.length
-//   activeTab.value = tabs[prevIndex]
-// }
+function goToPrevTab() {
+  const currentIndex = tabs.indexOf(valueRef.value)
+  const prevIndex = (currentIndex - 1 + tabs.length) % tabs.length
+  valueRef.value = tabs[prevIndex]
+  nextTick(() => tabsInstRef.value?.syncBarPosition())
+}
 
 // 切换到下一个tab
-// function goToNextTab() {
-//   const currentIndex = tabs.indexOf(activeTab.value)
-//   const nextIndex = (currentIndex + 1) % tabs.length
-//   activeTab.value = tabs[nextIndex]
-// }
+function goToNextTab() {
+  const currentIndex = tabs.indexOf(valueRef.value)
+  const nextIndex = (currentIndex + 1) % tabs.length
+  valueRef.value = tabs[nextIndex]
+  nextTick(() => tabsInstRef.value?.syncBarPosition())
+}
+
 </script>
 
 <template>
@@ -47,8 +64,10 @@ const themeOverrides = {
         <n-scrollbar trigger="hover" style="max-height: 700px">
           <Banner/>
           <n-card>
-            <n-tabs default-value="MakeSign" justify-content="start" type="line" placement="top" >
-            
+            <n-tabs default-value="MakeSign" justify-content="start" type="line" placement="top" ref="tabsInstRef" v-model:value="value">
+              <template #prefix>
+                  <span class="clickable" @click="goToPrevTab">⬅️</span>
+              </template>
               <n-tab-pane name="MakeSign" tab="打标工具">
                   <MakeSign/>
               </n-tab-pane>
@@ -64,6 +83,9 @@ const themeOverrides = {
               <n-tab-pane name="Preferences" tab="偏好设置">
                   <Preferences/>
               </n-tab-pane>
+              <template #suffix>
+                  <span class="clickable" @click="goToNextTab">➡️</span>
+              </template>
             </n-tabs>
           </n-card>
           <CopyRight/>
@@ -85,6 +107,9 @@ const themeOverrides = {
   background-size: 100% 100%;
   background-origin: content-box;
 } */
+.clickable:hover {
+  cursor: pointer; /* 鼠标变成手指 */
+}
  body{
   background-color: #18181c;
   scrollbar-width: thin; /* 选项为 auto | thin | none */
