@@ -5,6 +5,7 @@ const defaultConfig = {
   authorQQ: '',
   companyQQ: '',
   name: '',
+  signPixel: 256,
   customQRcodeColor: 'rgb(255,165,0)',
   rememberInfo: false,
   AutoOpenSign: false,

@@ -12,6 +12,7 @@ const checkedAutoOpenExportRef = ref(false) // 自动打开导出的文件夹
 const customQRcodeColorRef = ref('')
 const message = useMessage()
 const signStore = useSignStore()
+const signPixel = ref('')
 
 // 组件挂载时加载配置
 onMounted(() => {
@@ -20,6 +21,7 @@ onMounted(() => {
   checkedAutoOpenExportRef.value = getConfig('AutoOpenExport')
   // 同步store中的颜色到本地ref
   customQRcodeColorRef.value = signStore.customQRcodeColor || getCustomQRcodeColor()
+  signPixel.value = signStore.signPixel || getConfig('signPixel')
 })
 
 
@@ -42,6 +44,7 @@ const handleCheckedChange = async (checked) => {
       await setConfig('authorQQ', signStore.authorQQ)
       await setConfig('name', signStore.name)
       await setConfig('companyQQ', signStore.companyQQ)
+      await setConfig('signPixel', signStore.signPixel)
       LogPrint(`保存打标信息: ${signStore.name}, ${signStore.authorQQ}, ${signStore.companyQQ}`)
     } else if (!checked) {
       // 如果取消选中，清除配置中的打标信息
@@ -103,6 +106,10 @@ const handleCheckedAutoOpenExportChange = async (checked) => {
                 :show-preview="true"
                 :on-complete="handleColorChange"
             />
+            <n-space justify="start">
+                <span>打标二维码像素大小</span>
+            </n-space>
+            <n-input v-model:value="signPixel" type="text" placeholder="打标二维码像素大小" />
         </n-collapse-item>
         <n-collapse-item title="导出相关" name="Exporter">
             <n-space justify="start">

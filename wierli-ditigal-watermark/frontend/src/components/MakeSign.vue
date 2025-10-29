@@ -120,7 +120,7 @@ function qrcodegenerate() {
   }
   
   // 调用后端生成二维码函数
-  QRCodeGenerate(signStore.name, signStore.authorQQ, signStore.companyQQ, signStore.customQRcodeColor,data.psdFilePath).then(result => {
+  QRCodeGenerate(signStore.name, signStore.authorQQ, signStore.companyQQ, signStore.customQRcodeColor,data.psdFilePath,signStore.signPixel).then(result => {
     // 模拟进度达到100%表示完成
     setTimeout(async () => {
       // 短暂延迟后隐藏进度条
@@ -247,8 +247,6 @@ function handleFileSelect(event) {
           processing
           style="margin-top: 10px;"
         />
-      
-      
     </n-space>
   </main>
 </template>

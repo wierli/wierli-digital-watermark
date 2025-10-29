@@ -66,14 +66,12 @@ export function savePSD(uint8Array:ArrayBuffer,pngBase64Str:string,filePath:stri
         return new Promise((resolve, reject) => {
             const img = new Image();
             img.src = 'data:image/png;base64,'+pngBase64Str; // 或 URL
-            img.width = 256;
-            img.height = 256;
             img.onload = () => {
                 try {
                     const canvas = document.createElement('canvas');
                     const canvasctx = canvas.getContext('2d');
-                    canvas.width = 256;
-                    canvas.height = 256;
+                    canvas.width = img.width;
+                    canvas.height = img.height;
                     
                     let data: Uint8ClampedArray | null = null; // 在适当的作用域内声明data变量
                     
@@ -81,15 +79,15 @@ export function savePSD(uint8Array:ArrayBuffer,pngBase64Str:string,filePath:stri
                         canvasctx.drawImage(img, 0, 0);
 
                         // 获取像素数据
-                        const imageData = canvasctx.getImageData(0, 0, 256, 256);
+                        const imageData = canvasctx.getImageData(0, 0, canvas.width, canvas.height);
                         data = imageData.data; // → Uint8ClampedArray (RGBA)
-                        console.log('data:', data);
-                        // 检查第一个像素的颜色
-                        console.log('First pixel:');
-                        console.log('R:', data[0]);   // 红
-                        console.log('G:', data[1]);   // 绿
-                        console.log('B:', data[2]);   // 蓝
-                        console.log('A:', data[3]);   // 透明度
+                        // console.log('data:', data);
+                        // // 检查第一个像素的颜色
+                        // console.log('First pixel:');
+                        // console.log('R:', data[0]);   // 红
+                        // console.log('G:', data[1]);   // 绿
+                        // console.log('B:', data[2]);   // 蓝
+                        // console.log('A:', data[3]);   // 透明度
                     } else {
                         console.error('无法获取canvas上下文');
                         reject(new Error('无法获取canvas上下文'));
@@ -106,21 +104,23 @@ export function savePSD(uint8Array:ArrayBuffer,pngBase64Str:string,filePath:stri
                     const psd = readPsd(uint8Array, {
                         useImageData: true // 启用 ImageData
                     });
+                    console.log("canvas.width:", canvas.width)
+                    console.log("canvas.height:", canvas.height)
                     // 创建图层对象
                     const newLayer = {
                         name: 'Sign Layer', //防伪码图层
                         left: 0,
                         top: 0,
-                        right: 256,
-                        bottom: 256,
+                        right: canvas.width,
+                        bottom: canvas.height,
                         opacity: 255,
                         visible: true,
                         blendingMode: 'normal',
                         imageData: 
                             {
                                 data: data,
-                                width: 256,
-                                height: 256
+                                width: canvas.width,
+                                height: canvas.height
                             }
                     };
                     // 保证 children 字段存在

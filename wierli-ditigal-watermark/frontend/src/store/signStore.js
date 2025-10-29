@@ -6,6 +6,7 @@ export const useSignStore = defineStore('sign', {
     authorQQ: '',
     companyQQ: '',
     customQRcodeColor: '',
+    signPixel: 256,
     AutoOpenSign: false,
     AutoOpenExport: false,
     processProgress: 0, // 当前进度值
@@ -18,7 +19,8 @@ export const useSignStore = defineStore('sign', {
         name: state.name,
         authorQQ: state.authorQQ,
         companyQQ: state.companyQQ,
-        customQRcodeColor: state.customQRcodeColor
+        customQRcodeColor: state.customQRcodeColor,
+        signPixel: state.signPixel
       }
     },
     // 计算百分比进度
@@ -54,6 +56,10 @@ export const useSignStore = defineStore('sign', {
     setAutoOpenExport(value) {
       this.AutoOpenExport = value
     },
+
+    setSignPixel(value) {
+      this.signPixel = value
+    },
     
     updateAll(data) {
       this.name = data.name || this.name
@@ -62,6 +68,7 @@ export const useSignStore = defineStore('sign', {
       this.customQRcodeColor = data.customQRcodeColor || this.customQRcodeColor
       this.AutoOpenSign = data.AutoOpenSign !== undefined ? data.AutoOpenSign : this.AutoOpenSign
       this.AutoOpenExport = data.AutoOpenExport !== undefined ? data.AutoOpenExport : this.AutoOpenExport
+      this.signPixel = data.signPixel || this.signPixel
     },
     
     reset() {
@@ -73,6 +80,7 @@ export const useSignStore = defineStore('sign', {
       this.totalProcesses = 0
       this.AutoOpenSign = false
       this.AutoOpenExport = false
+      this.signPixel = 256
     },
     
     // 设置处理进度

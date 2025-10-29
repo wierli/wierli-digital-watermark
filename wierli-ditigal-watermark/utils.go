@@ -271,7 +271,7 @@ func (a *App) processLayerWithFolder(filename string, layerName string, l *psd.L
 }
 
 // QRCodeGenerate 创建包含name、authorQQ与companyQQ每个子元素的文本数组
-func (a *App) QRCodeGenerate(name string, authorQQ string, companyQQ string, customQRcodeColor string, psdFilePath string) string {
+func (a *App) QRCodeGenerate(name string, authorQQ string, companyQQ string, customQRcodeColor string, psdFilePath string, signPixel int) string {
 	// 创建结果数组
 	resultSlice := []string{}
 
@@ -449,12 +449,18 @@ func (a *App) QRCodeGenerate(name string, authorQQ string, companyQQ string, cus
 			} else {
 				qr.ForegroundColor = color.RGBA{R: 255, G: 165, B: 0, A: 255} // 橙色
 			}
+			// signPixelint, err := strconv.Atoi(signPixel)
+			// if err != nil {
+			// 	a.logger.Error("signPixel转换失败", zap.Error(err))
+			// 	return fmt.Sprintf("signPixel转换失败: %v\n", err)
+			// }
 			// 保存二维码到文件
-			if err := qr.WriteFile(256, fullPath); err != nil {
+			if err := qr.WriteFile(signPixel, fullPath); err != nil {
 				a.logger.Error("保存二维码失败", zap.Int("index", i+1), zap.Error(err))
 				return fmt.Sprintf("保存二维码失败 (打标序号 %d): %v\n", i+1, err)
 			} else {
-				png, err := qr.PNG(100)
+				//打标二维码导出
+				png, err := qr.PNG(signPixel)
 				if err != nil {
 					a.logger.Error("生成二维码字节类型失败", zap.Error(err))
 					return fmt.Sprintf("生成二维码字节类型失败: %v\n", err)
