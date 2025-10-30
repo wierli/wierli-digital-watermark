@@ -46,28 +46,6 @@ watch(signPixel, async (newPixel) => {
 const handleCheckedChange = async (checked) => {
   checkedRef.value = checked
   setRememberInfo(checked)
-  
-  // 如果选中，同时保存authorQQ到配置中
-  try {
-    if (checked && signStore.authorQQ && signStore.name && signStore.companyQQ) {
-      await setConfig('authorQQ', signStore.authorQQ)
-      await setConfig('name', signStore.name)
-      await setConfig('companyQQ', signStore.companyQQ)
-      await setConfig('signPixel', signStore.signPixel)
-      LogPrint(`保存打标信息: ${signStore.name}, ${signStore.authorQQ}, ${signStore.companyQQ}`)
-    } else if (!checked) {
-      // 如果取消选中，清除配置中的打标信息
-      await setConfig('authorQQ', '')
-      await setConfig('name', '')
-      await setConfig('companyQQ', '')
-      LogPrint('清除打标信息')
-    }
-  } catch (error) {
-    console.error('设置保存失败:', error)
-    message.error('设置保存失败')
-    return
-  }
-  
   message.success('设置已保存')
 }
 

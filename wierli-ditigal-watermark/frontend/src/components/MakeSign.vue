@@ -2,7 +2,7 @@
 import { reactive, ref, watch, onMounted, onUnmounted } from 'vue'
 import { QRCodeGenerate,OpenFolder,OpenFileDialog} from '../../wailsjs/go/main/App'
 import { useMessage } from 'naive-ui'
-import { initConfig, getRememberInfo, getCustomQRcodeColor, getConfig } from '../utils/config'
+import { initConfig, getRememberInfo, getCustomQRcodeColor, getConfig,setConfig } from '../utils/config'
 import { LogPrint,OnFileDrop,OnFileDropOff,EventsOn,EventsEmit,EventsOff } from '../../wailsjs/runtime/runtime'
 import { useSignStore } from '../store/signStore'
 import { savePSD } from '../utils/utils'
@@ -57,11 +57,27 @@ onMounted(() => {
     signStore.AutoOpenSign = config.AutoOpenSign || false
     signStore.AutoOpenExport = config.AutoOpenExport || false
     signStore.OrginWater = config.OrginWater || false
+    signStore.CustomWaterMark = config.CustomWaterMark || false
   }
   
   // 监听store进度变化，可用于调试
   watch(() => signStore.processProgress, (newVal) => {
     LogPrint(`Progress updated: ${newVal}`)
+  })
+  watch(() => signStore.authorQQ, (newVal) => {
+    if(getRememberInfo()){
+      setConfig('authorQQ', newVal)
+    }
+  })
+  watch(() => signStore.name, (newVal) => {
+    if(getRememberInfo()){
+      setConfig('name', newVal)
+    }
+  })
+  watch(() => signStore.companyQQ, (newVal) => {
+    if(getRememberInfo()){
+      setConfig('companyQQ', newVal)
+    }
   })
 
   // 在 EventsOn 中调用异步函数
