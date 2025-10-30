@@ -10,6 +10,7 @@ const defaultConfig = {
   rememberInfo: false,
   AutoOpenSign: false,
   AutoOpenExport: false,
+  CustomWaterMark: '',
 }
 
 // 配置存储键名

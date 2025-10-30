@@ -8,10 +8,9 @@
 import { readPsd, writePsd } from 'ag-psd';
 import { ReadPSDFile } from '../../wailsjs/go/main/App'
 import { useSignStore } from '../store/signStore'
+import { getConfig } from '../utils/config'
 
-const embossedWatermarkHorizontal = new URL('../assets/images/embossed-watermark-horizontal.png', import.meta.url).href
 const embossedWatermarSquare = new URL('../assets/images/embossed-watermark-square.png', import.meta.url).href
-const embossedWatermarkVertical = new URL('../assets/images/embossed-watermark-vertical.png', import.meta.url).href
 
 // interface BufferLike {
 //     buffer: ArrayBufferLike;
@@ -47,6 +46,9 @@ async function urlToBase64(url) {
           const dataUrl = reader.result;
           // Data URL 格式: "data:[<mediatype>];base64,<data>"
           // 我们只需要逗号后面的部分
+          if(dataUrl == null || dataUrl == ""){
+            reject(new Error('Data URL is null'));
+          }
           const base64String = dataUrl.split(',')[1];
           resolve(base64String);
         };
@@ -65,6 +67,10 @@ export function savePSD(uint8Array:ArrayBuffer,pngBase64Str:string,filePath:stri
     console.log("执行了savePSD")
     console.log("filePath:",filePath)
     console.log("pngBase64Str:",pngBase64Str)
+    // 判断软件自带水印是否加载完成
+    let watermarkIsLoaded = false;
+    //判断自定义水印是否加载完成
+    let customWatermarkIsLoaded = false;
      // 验证输入参数
      if (!uint8Array) {
         throw new Error("PSD数据不能为空");
@@ -117,108 +123,156 @@ export function savePSD(uint8Array:ArrayBuffer,pngBase64Str:string,filePath:stri
         
         const signStore = useSignStore()
         if(signStore.OrginWater){
-            console.log("添加水印图片")
-           
-                const watermark = new Image();
-                //判断PSD文件宽高比例
-                if(psd.width/psd.height>1){
-                    console.log("宽高比例大于1,横图")
-                    urlToBase64(embossedWatermarkHorizontal)
-                    .then(base64 => {
-                    //console.log('Base64:', base64);
-                    watermark.src = 'data:image/png;base64,'+base64;
-                    })
-                    .catch(err => {
-                    console.error('Conversion failed:', err);
-                    });
-                
-                    //watermark.src = 'data:image/png;base64,'+readfile(embossedWatermarkHorizontal);
-                }else if(psd.width/psd.height<1){
-                    console.log("宽高比例小于1,竖图")
-                    urlToBase64(embossedWatermarkVertical)
-                    .then(base64 => {
-                    //console.log('Base64:', base64);
-                    watermark.src = 'data:image/png;base64,'+base64;
-                    })
-                    .catch(err => {
-                    console.error('Conversion failed:', err);
-                    });
-                    //watermark.src = 'data:image/png;base64,'+readfile(embossedWatermarkVertical);
-                }else{
-                    console.log("宽高比例等于1,正方形")
-                    urlToBase64(embossedWatermarSquare)
-                    .then(base64 => {
-                    //console.log('Base64:', base64);
-                    watermark.src = 'data:image/png;base64,'+base64;
-                    })
-                    .catch(err => {
-                    console.error('Conversion failed:', err);
-                    });
-                    //watermark.src = 'data:image/png;base64,'+readfile(embossedWatermarSquare);
-                }
+            console.log("添加软件自带水印图片")
+            const watermark = new Image();
+            urlToBase64(embossedWatermarSquare).then(base64 => {
+            //console.log('Base64:', base64);
+            watermark.src = 'data:image/png;base64,'+base64;
+            }).catch(err => {
+            console.error('Conversion failed:', err);
+            });
 
-                watermark.onload = () => {
-                    try {
-                        const canvas1 = document.createElement('canvas');
-                        const canvasctx1 = canvas1.getContext('2d');
-                        canvas1.width = watermark.width;
-                        canvas1.height = watermark.height;
-                        let data1: Uint8ClampedArray | null = null; // 在适当的作用域内声明data1变量
-                        if (canvasctx1) {
-                            canvasctx1.drawImage(watermark, 0, 0);
-                            // 获取像素数据
-                            const imageData = canvasctx1.getImageData(0, 0, canvas1.width, canvas1.height);
-                            data1 = imageData.data; // → Uint8ClampedArray (RGBA)
-                            // 确保data存在再继续操作
-                            if (!data1) {
-                                canvasctx1.clearRect(0, 0, canvas1.width, canvas1.height); // 清除画布内容
-                                canvas1.remove(); // 销毁画布
-                               
-                                return;
-                            }
-                             // 创建图层对象
-                            const newLayer1 = {
-                                name: 'Watermark Layer', //防伪码图层
-                                left: 0,
-                                top: 0,
-                                right: canvas1.width,
-                                bottom: canvas1.height,
-                                opacity: 255,
-                                visible: true,
-                                blendingMode: 'normal',
-                                imageData: 
-                                    {
-                                        data: data1,
-                                        width: canvas1.width,
-                                        height: canvas1.height
-                                    }
-                            };
-                            // 保证 children 字段存在
-                            if (!psd.children) {
-                                canvasctx1.clearRect(0, 0, canvas1.width, canvas1.height); // 清除画布内容
-                                canvas1.remove(); // 销毁画布
-                                psd.children = [];
-                            }
-                            
-                            psd.children.push(newLayer1);
-                            
-                            
-                            //const buffer = writePsd(psd);
-                            console.log("软件自带水印写入完成");
+            watermark.onload = () => {
+                console.log("软件自带水印图片加载完成")
+                try {
+                    const canvas1 = document.createElement('canvas');
+                    const canvasctx1 = canvas1.getContext('2d');
+                    canvas1.width = watermark.width;
+                    canvas1.height = watermark.height;
+                    let data1: Uint8ClampedArray | null = null; // 在适当的作用域内声明data1变量
+                    if (canvasctx1) {
+                        canvasctx1.drawImage(watermark, 0, 0);
+                        // 获取像素数据
+                        const imageData = canvasctx1.getImageData(0, 0, canvas1.width, canvas1.height);
+                        data1 = imageData.data; // → Uint8ClampedArray (RGBA)
+                        // 确保data存在再继续操作
+                        if (!data1) {
                             canvasctx1.clearRect(0, 0, canvas1.width, canvas1.height); // 清除画布内容
                             canvas1.remove(); // 销毁画布
-                            //resolve([buffer, filePath]);
-                        } else {
-                            console.error('无法获取canvas上下文');
+                            
                             return;
                         }
-                    } catch (error) {
-                        console.error('Error:', error);
+                            // 创建图层对象
+                        const WatermarkLayer = {
+                            name: 'Watermark Layer', //软件自带水印图层
+                            left: 0,
+                            top: 0,
+                            right: canvas1.width,
+                            bottom: canvas1.height,
+                            opacity: 255,
+                            visible: true,
+                            blendingMode: 'normal',
+                            imageData: 
+                                {
+                                    data: data1,
+                                    width: canvas1.width,
+                                    height: canvas1.height
+                                }
+                        };
+                        // 保证 children 字段存在
+                        if (!psd.children) {
+                            canvasctx1.clearRect(0, 0, canvas1.width, canvas1.height); // 清除画布内容
+                            canvas1.remove(); // 销毁画布
+                            psd.children = [];
+                        }
+                        console.log("写入软件自带水印...");
+                        psd.children.push(WatermarkLayer);
+                        //psd.children.splice(-1,0,WatermarkLayer);
+                        
+                        
+                        //const buffer = writePsd(psd);
+                        console.log("软件自带水印写入完成");
+                        watermarkIsLoaded = true;
+                        canvasctx1.clearRect(0, 0, canvas1.width, canvas1.height); // 清除画布内容
+                        canvas1.remove(); // 销毁画布
+                        //resolve([buffer, filePath]);
+                    } else {
+                        console.error('软件自带水印_无法获取canvas上下文');
+                        return;
                     }
+                } catch (error) {
+                    console.error('Error:', error);
                 }
-            
+            }
+        }else{
+            console.log("不添加软件自带水印图片")
         }
-        
+        signStore.CustomWaterMark = getConfig('CustomWaterMark')
+        if(signStore.CustomWaterMark != null || signStore.CustomWaterMark != ""){
+            console.log("添加自定义水印图片")
+            
+            const CustomWatermark = new Image();
+            readfile(signStore.CustomWaterMark).then(base64 => { 
+                CustomWatermark.src = 'data:image/png;base64,'+base64;
+            });
+            // urlToBase64(signStore.CustomWaterMark).then(base64 => {
+            // CustomWatermark.src = 'data:image/png;base64,'+base64;
+            // }).catch(err => {
+            // console.error('Conversion failed:', err);
+            // });
+            CustomWatermark.onload = () => {
+                console.log("自定义水印图片加载完成")
+                try {
+                    const canvas2 = document.createElement('canvas');
+                    const canvasctx2 = canvas2.getContext('2d');
+                    canvas2.width = CustomWatermark.width;
+                    canvas2.height = CustomWatermark.height;
+                    let data2: Uint8ClampedArray | null = null; // 在适当的作用域内声明data1变量
+                    if (canvasctx2) {
+                        canvasctx2.drawImage(CustomWatermark, 0, 0);
+                        // 获取像素数据
+                        const imageData = canvasctx2.getImageData(0, 0, canvas2.width, canvas2.height);
+                        data2 = imageData.data; // → Uint8ClampedArray (RGBA)
+                        // 确保data存在再继续操作
+                        if (!data2) {
+                            canvasctx2.clearRect(0, 0, canvas2.width, canvas2.height); // 清除画布内容
+                            canvas2.remove(); // 销毁画布
+                            return;
+                        }
+                            // 创建图层对象
+                        const CustomWaterMarkLayer = {
+                            name: 'CustomWaterMark', //自定义水印图层
+                            left: 0,
+                            top: 0,
+                            right: canvas2.width,
+                            bottom: canvas2.height,
+                            opacity: 255,
+                            visible: true,
+                            blendingMode: 'normal',
+                            imageData: 
+                                {
+                                    data: data2,
+                                    width: canvas2.width,
+                                    height: canvas2.height
+                                }
+                        };
+                        // 保证 children 字段存在
+                        if (!psd.children) {
+                            canvasctx2.clearRect(0, 0, canvas2.width, canvas2.height); // 清除画布内容
+                            canvas2.remove(); // 销毁画布
+                            psd.children = [];
+                        }
+                        console.log("写入自定义水印...");
+                        psd.children.push(CustomWaterMarkLayer);
+                        //psd.children.splice(-1,0,WatermarkLayer);
+                        //const buffer = writePsd(psd);
+                        console.log("自定义水印写入完成");
+                        customWatermarkIsLoaded = true;
+                        canvasctx2.clearRect(0, 0, canvas2.width, canvas2.height); // 清除画布内容
+                        canvas2.remove(); // 销毁画布
+                        //resolve([buffer, filePath]);
+                    } else {
+                        console.error('自定义水印_无法获取canvas上下文');
+                        return;
+                    }
+                } catch (error) {
+                    console.error('Error:', error);
+                }
+            }
+        }else{
+            console.log("不添加自定义水印图片")
+        }
+            //防伪码写入操作 - 开始
             const img = new Image();
             img.src = 'data:image/png;base64,'+pngBase64Str; // 或 URL
             img.onload = () => {
@@ -262,7 +316,7 @@ export function savePSD(uint8Array:ArrayBuffer,pngBase64Str:string,filePath:stri
                     console.log("canvas.width:", canvas.width)
                     console.log("canvas.height:", canvas.height)
                     // 创建图层对象
-                    const newLayer = {
+                    const SignLayer = {
                         name: 'Sign Layer', //防伪码图层
                         left: 0,
                         top: 0,
@@ -286,20 +340,35 @@ export function savePSD(uint8Array:ArrayBuffer,pngBase64Str:string,filePath:stri
                         psd.children = [];
                     }
                     
-                    //console.log("PSD文件读取完成:", psd);
-                    // 导出修改后的 PSD 文件
-                    console.log("写入软件自带水印...");
-                    psd.children.push(newLayer);
-                    console.log("PSD文件读取完成:", psd);
-                    // 导出修改后的 PSD 文件
-                    console.log("开始写入PSD文件...");
-                    const buffer = writePsd(psd);
-                    console.log("PSD文件写入完成");
-                    resolve([buffer, filePath]);
-                    canvasctx.clearRect(0, 0, canvas.width, canvas.height); // 清除画布内容
-                    canvas.remove(); // 销毁画布
-                    
-                    
+                
+                    if(!watermarkIsLoaded || !customWatermarkIsLoaded){
+                        // 等待水印加载完成，最多等待1秒
+                        let waitTime = 0;
+                        const maxWaitTime = 1000*10; // 最多等待10秒
+                        const checkInterval = 50; // 每50毫秒检查一次
+                        
+                        const checkWatermark = (psd, SignLayer, canvas, canvasctx, filePath, resolve) => {
+                            if((watermarkIsLoaded && customWatermarkIsLoaded) || waitTime >= maxWaitTime) {
+                                // 水印已加载完成或超时，继续执行后续操作
+                                psd.children.push(SignLayer);
+                                console.log("PSD文件读取完成:", psd);
+                                // 导出修改后的 PSD 文件
+                                console.log("开始写入PSD文件...");
+                                const buffer = writePsd(psd);
+                                console.log("PSD文件写入完成");
+                                resolve([buffer, filePath]);
+                                canvasctx.clearRect(0, 0, canvas.width, canvas.height); // 清除画布内容
+                                canvas.remove(); // 销毁画布
+                            } else {
+                                // 继续等待
+                                waitTime += checkInterval;
+                                setTimeout(() => checkWatermark(psd, SignLayer, canvas, canvasctx, filePath, resolve), checkInterval);
+                            }
+                        };
+                        
+                        checkWatermark(psd, SignLayer, canvas, canvasctx, filePath, resolve);
+                        return; // 提前返回，避免继续执行下面的代码
+                    }
                     
                 } catch (error) {
                     reject(error);
@@ -310,6 +379,7 @@ export function savePSD(uint8Array:ArrayBuffer,pngBase64Str:string,filePath:stri
                 reject(new Error("图片加载失败"));
             };
         });
+        //防伪码写入操作 - 结束
     } catch (error) {
         console.error("处理PSD文件时出错:", error);
         throw error;

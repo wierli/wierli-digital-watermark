@@ -3,6 +3,9 @@ import { ref, watch, onMounted,onUnmounted,reactive } from 'vue'
 import { useMessage } from 'naive-ui'
 import { OpenWaterMarkFileDialog} from '../../wailsjs/go/main/App'
 import { LogPrint,OnFileDrop,OnFileDropOff,EventsOn,EventsEmit,EventsOff } from '../../wailsjs/runtime/runtime'
+import { useSignStore } from '../store/signStore'
+import { getConfig, setConfig } from '../utils/config'
+const signStore = useSignStore()
 const data = reactive({
   WaterMarkFilePath: '',
 })
@@ -14,6 +17,8 @@ async function openSystemFileDialog() {
     const filePath = await OpenWaterMarkFileDialog()
     if (filePath) {
       data.WaterMarkFilePath = filePath
+      signStore.CustomWaterMark = data.WaterMarkFilePath
+      setConfig('CustomWaterMark',data.WaterMarkFilePath)
       message.success(`已选择文件: ${filePath}`)
     }
   } catch (error) {
@@ -25,12 +30,18 @@ async function openSystemFileDialog() {
 
 // 组件挂载时初始化配置并加载保存的参数
 onMounted(() => {
+  if(signStore.CustomWaterMark != '' || signStore.CustomWaterMark != null){
+    //data.WaterMarkFilePath = signStore.CustomWaterMark
+    data.WaterMarkFilePath = getConfig('CustomWaterMark')
+  }
   // 监听文件拖放事件
   OnFileDrop((x, y, paths) => {
       if (refDrop.value) {
         const bb = refDrop.value.getBoundingClientRect()
         const solveImage = () => { 
             data.WaterMarkFilePath = paths[0]
+            signStore.CustomWaterMark = data.WaterMarkFilePath
+            setConfig('CustomWaterMark',data.WaterMarkFilePath)
             message.success(`已选择文件: ${data.WaterMarkFilePath}`)
         }
         // 检查拖放位置是否在指定区域内
@@ -66,7 +77,7 @@ defineOptions({
 </script>
 <template>
     <div class="tips">👇 按下方提示操作 👇</div>
-    <p style="text-align: center;">添加的普通水印图片需要与PSD文件长宽比匹配</p>
+    <p style="text-align: center;">添加的普通水印图片(可见的)</p>
     
     <div 
           ref="refDrop"
