@@ -7,8 +7,9 @@ export const useSignStore = defineStore('sign', {
     companyQQ: '',
     customQRcodeColor: '',
     signPixel: "256",
-    AutoOpenSign: false,
-    AutoOpenExport: false,
+    AutoOpenSign: true,
+    AutoOpenExport: true,
+    rememberInfo: true,
     OrginWater: false,
     XMPCopyRight: false,
     CustomWaterMark: '',
@@ -87,6 +88,7 @@ export const useSignStore = defineStore('sign', {
       this.OrginWater = data.OrginWater !== undefined ? data.OrginWater : this.OrginWater
       this.CustomWarterMark = data.CustomWarterMark || this.CustomWarterMark
       this.XMPCopyRight = data.XMPCopyRight !== undefined ? data.XMPCopyRight : this.XMPCopyRight
+      this.rememberInfo = data.rememberInfo !== undefined ? data.rememberInfo : this.rememberInfo
     },
     
     reset() {
@@ -96,8 +98,8 @@ export const useSignStore = defineStore('sign', {
       this.customQRcodeColor = ''
       this.processProgress = 0
       this.totalProcesses = 0
-      this.AutoOpenSign = false
-      this.AutoOpenExport = false
+      this.AutoOpenSign = true
+      this.AutoOpenExport = true
       this.signPixel = "256"
       this.OrginWater = false
       this.CustomWarterMark = ''

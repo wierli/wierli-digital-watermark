@@ -482,9 +482,12 @@ func (a *App) AddPSDMetadata(psdPath string, text string, hexcode string) error 
 	if !CheckExiftoolFilesExists() {
 		return fmt.Errorf("exiftool_files folder is no exist")
 	}
+	runtime.LogPrint(a.ctx, "开始添加元数据")
+
 	//执行调用
-	cmd := exec.Command("./exiftool.exe",
+	cmd := exec.Command("./assets/exiftool.exe",
 		psdPath,
+		"-overwrite_original",
 		"-Author="+text+hexcode,
 		"-Copyright="+text+hexcode,
 		"-Title="+text+hexcode,
@@ -508,7 +511,7 @@ func (a *App) AddPSDMetadata(psdPath string, text string, hexcode string) error 
 
 // CheckExiftoolExists 检测运行目录下的exiftool.exe文件是否存在
 func CheckExiftoolExists() bool {
-	_, err := os.Stat("./exiftool.exe")
+	_, err := os.Stat("./assets/exiftool.exe")
 	if err == nil {
 		return true
 	}
@@ -520,7 +523,7 @@ func CheckExiftoolExists() bool {
 
 // CheckExiftoolFilesExists 检测运行目录下的exiftool_files文件夹是否存在
 func CheckExiftoolFilesExists() bool {
-	info, err := os.Stat("./exiftool_files")
+	info, err := os.Stat("./assets/exiftool_files")
 	if err == nil {
 		return info.IsDir()
 	}

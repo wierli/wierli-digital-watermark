@@ -112,11 +112,17 @@ function goToNextTab() {
   body{
     background-color: #18181c;
     scrollbar-width: thin; /* 选项为 auto | thin | none */
+    overflow: auto; /* 保持可滚动 */
   }
 
-  /* 保留滚动功能但隐藏滚动条 */
-  /* Chrome, Safari and Opera */
-  body::-webkit-scrollbar {
-    display: none;
+  /* 隐藏滚动条但可滚动 */
+  html {
+    scrollbar-width: none; /* Firefox */
+    -ms-overflow-style: none; /* IE 和 Edge */
   }
+
+  html::-webkit-scrollbar {
+    display: none; /* Chrome, Safari, Edge */
+  }
+
 </style>

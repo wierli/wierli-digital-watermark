@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"strings"
+	"time"
 
 	"go.uber.org/zap"
 
@@ -92,18 +93,48 @@ func (a *App) startup(ctx context.Context) {
 			runtime.LogPrint(a.ctx, "文件保存成功")
 			a.logger.Info("文件保存成功", zap.String("filePath", filePath))
 			//检测是否写入XMP版权信息
-			if optionalData[2].(bool) == true {
+			if optionalData[2].(bool) {
 				parts := strings.Split(filePath, "_")
 				// 取最后一个元素
 				var last string
 				if len(parts) > 0 {
 					last = parts[len(parts)-1]
 				}
-				a.AddPSDMetadata(filePath, "", last)
+				//等待psd文件生成完毕
+				// 移除 .psd 后缀
+				hexcode := strings.TrimSuffix(last, ".psd")
+				err = a.waitForFile(filePath, hexcode)
+				if err != nil {
+					a.logger.Error("等待psd文件生成完毕失败", zap.Error(err))
+				}
+
 			}
 		}
 	})
 
+}
+
+func (a *App) waitForFile(filePath string, last string) error {
+	for {
+		_, err := os.Stat(filePath)
+		if err == nil {
+			// 文件存在，跳出循环
+			runtime.LogPrint(a.ctx, "执行AddPSDMetadata")
+			err = a.AddPSDMetadata(filePath, "", last)
+			if err != nil {
+				runtime.LogPrint(a.ctx, fmt.Sprintf("执行了AddPSDMetadata：%s", err.Error()))
+				a.logger.Error("执行AddPSDMetadata失败", zap.Error(err))
+			}
+			return nil
+		} else if os.IsNotExist(err) {
+			// 文件不存在，等待一段时间后重试
+			time.Sleep(1000 * time.Millisecond) // 等待1000毫秒
+			continue
+		} else {
+			// 其他错误，返回错误信息
+			return err
+		}
+	}
 }
 
 // domReady is called after front-end resources have been loaded

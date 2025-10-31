@@ -1,5 +1,5 @@
 {
-  "version": "v1.0.5",
+  "version": "beta-v1.0.6",
   "name": "wierli-ditigal-watermark",
   "outputfilename": "wierli-ditigal-watermark",
   "frontend:install": "npm install",
@@ -9,5 +9,12 @@
   "author": {
     "name": "wierli",
     "email": "feng.wierli@hotmail.com"
+  },
+  "Info": {
+    "companyName": "wierli-studio",
+    "productName": "wierli-ditigal-watermark",
+    "productVersion": "beta-v1.0.6",
+    "copyright": "Copyright by wierli-studio",
+    "comments": "Blog : https://www.wierli.com"
   }
 }

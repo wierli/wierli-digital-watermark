@@ -1,7 +1,6 @@
 import {createApp} from 'vue'
 import naive from 'naive-ui'
 import { createPinia } from 'pinia'
-import 'vue3-perfect-scrollbar/style.css';
 import App from './App.vue'
 import { initConfig } from './utils/config'
 import { LogPrint, EventsOn } from '../wailsjs/runtime/runtime';
