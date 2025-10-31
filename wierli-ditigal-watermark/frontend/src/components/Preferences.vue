@@ -3,12 +3,14 @@ import { useMessage } from 'naive-ui'
 import { ref, onMounted, watch } from 'vue'
 import { setCustomQRcodeColor, getCustomQRcodeColor, setRememberInfo, getRememberInfo, setConfig,getConfig} from '../utils/config'
 import { useSignStore } from '../store/signStore'
-import { LogPrint } from '../../wailsjs/runtime/runtime'
+//import { LogPrint } from '../../wailsjs/runtime/runtime'
 
 const checkedRef = ref(false) // 记住打标信息
 const checkedOrginWaterRef = ref(false) // 使用软件自带水印
 const checkedAutoOpenSignRef = ref(false) // 自动打开打标的文件夹
 const checkedAutoOpenExportRef = ref(false) // 自动打开导出的文件夹
+const checkedXMPCopyRightRef = ref(false)
+
 //自定义二维码颜色
 const customQRcodeColorRef = ref('')
 const message = useMessage()
@@ -21,6 +23,7 @@ onMounted(() => {
   checkedAutoOpenSignRef.value = getConfig('AutoOpenSign')
   checkedAutoOpenExportRef.value = getConfig('AutoOpenExport')
   checkedOrginWaterRef.value = getConfig('OrginWater')
+  checkedXMPCopyRightRef.value = getConfig('XMPCopyRight')
   // 同步store中的颜色到本地ref
   customQRcodeColorRef.value = signStore.customQRcodeColor || getCustomQRcodeColor()
   signPixel.value = signStore.signPixel || getConfig('signPixel')
@@ -77,6 +80,19 @@ const handleCheckedOrginWaterChange = async (checked) => {
   }
   
 }
+// 处理checkedXMPCopyRightChange复选框状态变化
+const handleCheckedXMPCopyRightChange = async (checked) => {
+  checkedXMPCopyRightRef.value = checked
+  try {
+    // 同步更新store中的状态
+    setConfig('XMPCopyRight', checked)
+    signStore.setXMPCopyRight(checked)
+    message.success('设置已保存')
+  } catch (error) {
+    console.error('设置保存失败:', error)
+    message.error(`设置保存失败:${error}`)
+  }
+}
 // 处理checkedAutoOpenExportRef复选框状态变化
 const handleCheckedAutoOpenExportChange = async (checked) => {
   checkedAutoOpenExportRef.value = checked
@@ -100,6 +116,7 @@ defineOptions({
             <n-space justify="start">
                 <n-checkbox :checked="checkedRef" label="记住打标信息" @update:checked="handleCheckedChange" />
                 <n-checkbox :checked="checkedOrginWaterRef" label="是否使用软件自带水印" @update:checked="handleCheckedOrginWaterChange" />
+                <n-checkbox :checked="checkedXMPCopyRightRef" label="是否插入XMP版权信息" @update:checked="handleCheckedXMPCopyRightChange" />
                 <n-checkbox :checked="checkedAutoOpenSignRef" label="打标后自动打开文件夹" @update:checked="handleCheckedAutoOpenSignChange" />
             </n-space>
             <n-space justify="start">

@@ -37,7 +37,7 @@ const value = valueRef
 
 // tab配置和状态管理
 //const activeTab = ref('MakeSign')
-const tabs = ['MakeSign', 'Exporter', 'WaterMark', 'LayerParser', 'Preferences']
+const tabs = ['MakeSign', 'WaterMark','LayerParser','Exporter', 'Preferences']
 
 // 切换到上一个tab
 function goToPrevTab() {
@@ -65,7 +65,6 @@ function goToNextTab() {
           <Banner/>
           <n-card>
             <n-tabs default-value="MakeSign" justify-content="start" type="line" placement="top" ref="tabsInstRef" v-model:value="value" animate-in-view="fade-in-left" animated>
-           
               <template #prefix>
                   <span class="clickable" @click="goToPrevTab">⬅️</span>
               </template>
@@ -73,11 +72,6 @@ function goToNextTab() {
                 <keep-alive>
                   <MakeSign/>
                 </keep-alive>
-              </n-tab-pane>
-              <n-tab-pane name="Exporter" tab="PSD解包">
-                <keep-alive>
-                  <Exporter/>
-                </keep-alive>  
               </n-tab-pane>
               <n-tab-pane name="WaterMark" tab="水印添加">
                 <keep-alive>
@@ -88,6 +82,11 @@ function goToNextTab() {
                 <keep-alive>
                   <LayerParser/>
                 </keep-alive>
+              </n-tab-pane>
+              <n-tab-pane name="Exporter" tab="PSD解包">
+                <keep-alive>
+                  <Exporter/>
+                </keep-alive>  
               </n-tab-pane>
               <n-tab-pane name="Preferences" tab="偏好设置">
                 <keep-alive>
@@ -107,28 +106,17 @@ function goToNextTab() {
 </template>
 
 <style>
-/* .content {
-  display: block;
-  width: 90%;
-  height: 60%;
-  margin: auto;
-  padding: 10% 0 0;
-  background-position: center;
-  background-repeat: no-repeat;
-  background-size: 100% 100%;
-  background-origin: content-box;
-} */
-.clickable:hover {
-  cursor: pointer; /* 鼠标变成手指 */
-}
- body{
-  background-color: #18181c;
-  scrollbar-width: thin; /* 选项为 auto | thin | none */
- }
+  .clickable:hover {
+    cursor: pointer; /* 鼠标变成手指 */
+  }
+  body{
+    background-color: #18181c;
+    scrollbar-width: thin; /* 选项为 auto | thin | none */
+  }
 
-/* 保留滚动功能但隐藏滚动条 */
-/* Chrome, Safari and Opera */
-body::-webkit-scrollbar {
-  display: none;
-}
+  /* 保留滚动功能但隐藏滚动条 */
+  /* Chrome, Safari and Opera */
+  body::-webkit-scrollbar {
+    display: none;
+  }
 </style>

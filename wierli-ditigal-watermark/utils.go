@@ -22,77 +22,6 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
-// processLayer 处理PSD文件中的单个图层
-// filename: 输出文件名(不含扩展名)
-// layerName: 图层名称(带路径)
-// l: 图层对象
-// inputPSD: 输入PSD文件路径
-// 返回处理过程中发生的错误
-func (a *App) processLayer(filename string, layerName string, l *psd.Layer, inputPSD string) error {
-	// 递归处理子图层
-	if len(l.Layer) > 0 {
-		for i, ll := range l.Layer {
-			runtime.EventsEmit(a.ctx, "loopIteration", i)
-			if err := a.processLayer(
-				fmt.Sprintf("%s_%03d", filename, i),
-				fmt.Sprintf("%s/%s", layerName, ll.Name), &ll, inputPSD); err != nil {
-				return err
-			}
-		}
-		return nil // 有子图层时不处理当前图层
-	}
-
-	// 跳过没有图像数据的图层
-	if !l.HasImage() {
-		return nil
-	}
-
-	// 获取图像边界
-	bounds := l.Picker.Bounds()
-
-	// 检查图像尺寸是否有效
-	if bounds.Dx() <= 0 || bounds.Dy() <= 0 {
-		a.logger.Warn("跳过无效尺寸图层", zap.String("layerName", layerName), zap.Int("width", bounds.Dx()), zap.Int("height", bounds.Dy()))
-		return nil
-	}
-
-	// 创建输出文件夹（使用当天日期作为文件夹名称，避免每次都创建新文件夹）
-	timestamp := time.Now().Format("20060102")
-
-	// 提取PSD文件名（不含路径和扩展名）作为后缀
-	fileName := filepath.Base(inputPSD)
-	// 移除扩展名
-	fileExt := filepath.Ext(fileName)
-	fileBaseName := strings.TrimSuffix(fileName, fileExt)
-
-	// 构建文件夹路径，添加文件名作为后缀
-	folderPath := fmt.Sprintf("解包图片\\解包图片_%s_%s", fileBaseName, timestamp)
-	if err := os.MkdirAll(folderPath, 0755); err != nil {
-		a.logger.Error("创建文件夹失败", zap.Error(err))
-		return fmt.Errorf("创建文件夹失败: %w", err)
-	}
-
-	// 构建完整的输出文件路径
-	filePath := fmt.Sprintf("%s/%s.png", folderPath, filename)
-	a.logger.Info("处理图层", zap.String("layerName", layerName), zap.String("filePath", filePath))
-
-	// 创建输出文件
-	out, err := os.Create(filePath)
-	if err != nil {
-		a.logger.Error("创建文件失败", zap.Error(err))
-		return fmt.Errorf("创建文件失败: %w", err)
-	}
-	defer out.Close()
-
-	// 编码并保存PNG图像
-	if err := png.Encode(out, l.Picker); err != nil {
-		a.logger.Error("保存图像失败", zap.Error(err))
-		return fmt.Errorf("保存图像失败: %w", err)
-	}
-
-	return nil
-}
-
 // OpenFileDialog 打开文件选择对话框，返回选择的PSD文件路径
 func (a *App) OpenFileDialog() string {
 	options := runtime.OpenDialogOptions{
@@ -531,4 +460,72 @@ func (a *App) ReadPSDFile(filePath string) ([]byte, error) {
 		return nil, err
 	}
 	return data, nil
+}
+
+// AddPSDMetadata 使用 exiftool 为 PSD 文件添加元数据
+func (a *App) AddPSDMetadata(psdPath string, text string, hexcode string) error {
+	//检测自定义版权字符串是否为空，为空则使用默认字符串
+	if text == "" {
+		text = "Created with Wierli Digital WaterMark Generator_HEXCODE:"
+	} else {
+		text = text + "_HEXCODE:"
+	}
+	//检测防伪码是否为空
+	if hexcode == "" {
+		return fmt.Errorf("hexcode is empty")
+	}
+	//检测exiftool文件是否存在
+	if !CheckExiftoolExists() {
+		return fmt.Errorf("exiftool application is no exist")
+	}
+	//检测exiftool_files文件夹是否存在
+	if !CheckExiftoolFilesExists() {
+		return fmt.Errorf("exiftool_files folder is no exist")
+	}
+	//执行调用
+	cmd := exec.Command("./exiftool.exe",
+		psdPath,
+		"-Author="+text+hexcode,
+		"-Copyright="+text+hexcode,
+		"-Title="+text+hexcode,
+		"-Description="+text+hexcode,
+		"-CopyrightFlag=true",
+		"-IPTC:Writer="+text+hexcode,
+		"-XMP-photoshop:AuthorsPosition="+text+hexcode,
+		"-XMP:CreateDate=now",
+		"-XMP:ModifyDate=now",
+		// 其他可选字段
+		"-Subject="+text+hexcode,
+		"-Keywords="+text+hexcode,
+	)
+	//返回报错信息
+	if cmd.Err != nil {
+		return cmd.Err
+	}
+
+	return cmd.Run()
+}
+
+// CheckExiftoolExists 检测运行目录下的exiftool.exe文件是否存在
+func CheckExiftoolExists() bool {
+	_, err := os.Stat("./exiftool.exe")
+	if err == nil {
+		return true
+	}
+	if os.IsNotExist(err) {
+		return false
+	}
+	return false
+}
+
+// CheckExiftoolFilesExists 检测运行目录下的exiftool_files文件夹是否存在
+func CheckExiftoolFilesExists() bool {
+	info, err := os.Stat("./exiftool_files")
+	if err == nil {
+		return info.IsDir()
+	}
+	if os.IsNotExist(err) {
+		return false
+	}
+	return false
 }

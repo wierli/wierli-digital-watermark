@@ -57,7 +57,7 @@ func (a *App) startup(ctx context.Context) {
 		a.logger.Info("接收到PSD文件buffer数据")
 
 		// 检查参数数量
-		if len(optionalData) < 2 {
+		if len(optionalData) < 3 {
 			runtime.LogPrint(a.ctx, "接收到的数据不完整")
 			a.logger.Warn("接收到的数据不完整", zap.Int("dataCount", len(optionalData)))
 			return
@@ -91,6 +91,16 @@ func (a *App) startup(ctx context.Context) {
 		} else {
 			runtime.LogPrint(a.ctx, "文件保存成功")
 			a.logger.Info("文件保存成功", zap.String("filePath", filePath))
+			//检测是否写入XMP版权信息
+			if optionalData[2].(bool) == true {
+				parts := strings.Split(filePath, "_")
+				// 取最后一个元素
+				var last string
+				if len(parts) > 0 {
+					last = parts[len(parts)-1]
+				}
+				a.AddPSDMetadata(filePath, "", last)
+			}
 		}
 	})
 

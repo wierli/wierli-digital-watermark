@@ -78,33 +78,34 @@ defineOptions({
 <template>
     <div class="tips">👇 按下方提示操作 👇</div>
     <p style="text-align: center;">添加的普通水印图片(可见的)</p>
+    <p style="text-align: center;">尺寸需要足以覆盖整个PSD文件的画布</p>
     
     <div 
-          ref="refDrop"
-          class="drag-area CSSDropProperty"
-          @click="openSystemFileDialog"
-          
-          style="
-            border: 2px dashed #00a1d6;
-            border-radius: 5px;
-            padding: 20px;
-            text-align: center;
-            margin-top: 10px;
-            cursor: pointer;
-          "
-        >
-        <div v-if="!data.WaterMarkFilePath">
-          拖拽普通水印文件到这/点击选择文件
-        </div>
-        <div v-else style="text-align: left; word-break: break-all;">
-          已选择: {{ data.WaterMarkFilePath }}
-        </div>
+        ref="refDrop"
+        class="drag-area CSSDropProperty"
+        @click="openSystemFileDialog"
+        
+        style="
+          border: 2px dashed #00a1d6;
+          border-radius: 5px;
+          padding: 20px;
+          text-align: center;
+          margin-top: 10px;
+          cursor: pointer;
+        "
+      >
+      <div v-if="!data.WaterMarkFilePath">
+        拖拽普通水印文件到这/点击选择文件
       </div>
-      <!-- 隐藏的文件输入框 -->
-      <input 
-        ref="fileInput"
-        type="file"
-        accept=".jpg,.jpeg,.png,image/jpeg,image/png"
-        style="display: none;"
-      />
+      <div v-else style="text-align: left; word-break: break-all;">
+        已选择: {{ data.WaterMarkFilePath }}
+      </div>
+    </div>
+    <!-- 隐藏的文件输入框 -->
+    <input 
+      ref="fileInput"
+      type="file"
+      accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+      style="display: none;"
+    />
 </template>

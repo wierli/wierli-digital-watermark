@@ -8,6 +8,7 @@ import { useSignStore } from '../store/signStore'
 import { savePSD } from '../utils/utils'
 import  confetti  from 'canvas-confetti';
 
+
 const data = reactive({
   psdFilePath: "",
 })
@@ -36,7 +37,12 @@ const handleSavePSD = async (uint8Array, signPixelArray, filePath) => {
     
         arrayBufferToBase64(result[0])
           .then(base64Str => {
-            EventsEmit("save-PSD-buffer", base64Str, result[1]);
+            if(getConfig('XMPCopyRight')){
+              EventsEmit("save-PSD-buffer", base64Str, result[1],true);
+            }else{
+              EventsEmit("save-PSD-buffer", base64Str, result[1],false);
+            }
+            
           })
           .catch(error => {
             console.error('Error:', error);

@@ -116,3 +116,5 @@ dist
 
 # temp exe
 *.exe
+#exiftool files
+build/bin/exiftool_files/

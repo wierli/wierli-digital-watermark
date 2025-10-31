@@ -46,10 +46,10 @@ async function urlToBase64(url) {
           const dataUrl = reader.result;
           // Data URL 格式: "data:[<mediatype>];base64,<data>"
           // 我们只需要逗号后面的部分
-          if(dataUrl == null || dataUrl == ""){
+          if(dataUrl== null || dataUrl == ""){
             reject(new Error('Data URL is null'));
           }
-          const base64String = dataUrl.split(',')[1];
+          const base64String = (dataUrl as string).split(',')[1];
           resolve(base64String);
         };
         reader.onerror = () => reject(reader.error);
